@@ -424,7 +424,7 @@
 </template>
 
 <script>
-import BackBtn from '../components/back-btn.vue';
+import BackBtn from '../components/BackBtn.vue';
 import { formatBytes, formatImageUrl } from '../utils/format-utils';
 import { formatDate } from '../utils/date-utils';
 import { displayUrl } from '../utils/url-utils';

@@ -76,6 +76,30 @@
           </label>
         </div>
       </template>
+
+      <!-- Divider -->
+      <template v-else-if="optionDef.type === 'divider'">
+        <div class="col-span-1 md:col-span-2">
+          <div class="divider my-2"></div>
+        </div>
+      </template>
+    </template>
+  </div>
+
+  <!-- Checkboxes row (3 columns) -->
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-x-8 gap-y-2 mt-4">
+    <template v-for="optionDef in checkboxOptions" :key="optionDef.key">
+      <div class="form-control">
+        <label class="label cursor-pointer justify-start gap-2 p-1">
+          <input
+            type="checkbox"
+            :checked="options[optionDef.key]"
+            @change="options[optionDef.key] = $event.target.checked"
+            class="checkbox checkbox-primary checkbox-sm"
+          />
+          <span class="label-text font-bold mr-3">{{ optionDef.label }}</span>
+        </label>
+      </div>
     </template>
   </div>
 </template>
@@ -98,7 +122,13 @@ const options = ref({ ...props.modelValue });
 const scrapingOptionsConfig = ref<OptionDefinition[]>([...SCRAPING_OPTIONS]);
 
 // Visible options (split into grid columns)
-const visibleOptions = computed(() => scrapingOptionsConfig.value);
+const visibleOptions = computed(() =>
+  scrapingOptionsConfig.value.filter((opt) => opt.type !== 'checkbox'),
+);
+
+const checkboxOptions = computed(() =>
+  scrapingOptionsConfig.value.filter((opt) => opt.type === 'checkbox'),
+);
 
 // Watch for changes and emit
 const handleChange = () => {

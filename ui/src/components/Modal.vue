@@ -1,9 +1,7 @@
 <template>
   <!-- URL Modal -->
   <div v-if="showUrlModal" class="modal modal-open">
-    <div
-      class="modal-box max-w-4xl p-0 overflow-hidden border border-base-300"
-    >
+    <div class="modal-box max-w-4xl p-0 overflow-hidden border border-base-300">
       <div
         class="flex items-center justify-between p-2 border-b border-base-200 bg-base-200/50"
       >
@@ -21,7 +19,7 @@
           ></textarea>
         </div>
 
-        <div class="flex flex-col gap-4">
+        <div class="flex flex-col gap-2">
           <div class="bg-base-200/30 p-2 rounded-lg border border-base-200">
             <label class="inline-label">
               <span class="label-text font-bold">Track Mode</span>
@@ -115,18 +113,7 @@ const initialOptions = SCRAPING_OPTIONS.reduce(
 );
 
 // 組み立てたオブジェクトを ref に渡す
-//const scrapingOptions = ref(initialOptions);
-const scrapingOptions = ref({
-  userAgent: '',
-  language: 'ja',
-  referrer: '',
-  proxy: '',
-  timeout: 60,
-  delay: 10,
-  disableScript: false,
-  actions: '',
-  extraHeaders: '',
-});
+const scrapingOptions = ref(initialOptions);
 
 const track = ref('0');
 const loading = ref(false);
@@ -191,6 +178,13 @@ const submitUrls = () => {
     options: scrapingOptions.value,
   };
 
+  // Save to sessionStorage before submitting
+  sessionStorage.setItem('pengovr_urlsText', urlsText.value);
+  sessionStorage.setItem(
+    'pengovr_scrapingOptions',
+    JSON.stringify(scrapingOptions.value),
+  );
+
   loading.value = true;
   message.value = '';
   error.value = false;
@@ -200,7 +194,6 @@ const submitUrls = () => {
     formData,
     onSuccess: () => {
       loading.value = false;
-      resetForm();
       closeUrlModal();
     },
     onError: (errMsg: string) => {
@@ -235,6 +228,26 @@ const closeUrlModal = () => {
 
 onMounted(() => {
   fetchUserAgents();
+});
+
+// Restore data from sessionStorage when modal opens
+import { watch } from 'vue';
+watch(showUrlModal, (newVal) => {
+  if (newVal) {
+    const savedUrls = sessionStorage.getItem('pengovr_urlsText');
+    const savedOptions = sessionStorage.getItem('pengovr_scrapingOptions');
+
+    if (savedUrls) {
+      urlsText.value = savedUrls;
+    }
+    if (savedOptions) {
+      try {
+        scrapingOptions.value = JSON.parse(savedOptions);
+      } catch (e) {
+        console.error('Failed to parse saved options:', e);
+      }
+    }
+  }
 });
 
 defineExpose({

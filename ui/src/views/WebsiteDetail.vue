@@ -258,13 +258,13 @@
 </template>
 
 <script>
-import BackBtn from '../components/back-btn.vue';
-import ScreenshotModal from '../components/screenshot-modal.vue';
-import WebpageTable from '../components/webpage-table.vue';
+import BackBtn from '../components/BackBtn.vue';
+import ScreenshotModal from '../components/ScreenshotModal.vue';
+import WebpageTable from '../components/WebpageTable.vue';
 import SiteModal from '../components/SiteModal.vue';
-import InfoCard from '../components/info-card.vue';
-import InfoTable from '../components/info-table.vue';
-import FixedNav from '../components/fixed-nav.vue';
+import InfoCard from '../components/InfoCard.vue';
+import InfoTable from '../components/InfoTable.vue';
+import FixedNav from '../components/FixedNav.vue';
 import { websiteApi, webpageApi } from '../api';
 import { displayUrl } from '../utils/url-utils';
 import { formatDate, getRelativeTime } from '../utils/date-utils';

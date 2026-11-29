@@ -1,10 +1,7 @@
 <template>
   <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
     <!-- Request Information -->
-    <InfoCard
-      v-if="request"
-      title="Request Information"
-    >
+    <InfoCard v-if="request" title="Request Information">
       <InfoTable>
         <tr>
           <th class="w-1/4 opacity-60">ID</th>
@@ -40,7 +37,9 @@
         <tr>
           <th class="opacity-60">Method</th>
           <td>
-            <span class="badge badge-ghost font-bold">{{ request.method }}</span>
+            <span class="badge badge-ghost font-bold">{{
+              request.method
+            }}</span>
           </td>
         </tr>
 
@@ -113,10 +112,7 @@
     </InfoCard>
 
     <!-- Response Information -->
-    <InfoCard
-      v-if="response"
-      title="Response Information"
-    >
+    <InfoCard v-if="response" title="Response Information">
       <InfoTable>
         <tr>
           <th class="w-1/4 opacity-60">ID</th>
@@ -234,8 +230,8 @@
 </template>
 
 <script>
-import InfoCard from './info-card.vue';
-import InfoTable from './info-table.vue';
+import InfoCard from './InfoCard.vue';
+import InfoTable from './InfoTable.vue';
 import { formatDate } from '../utils/date-utils';
 
 export default {

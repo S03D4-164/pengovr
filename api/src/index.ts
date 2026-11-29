@@ -20,6 +20,7 @@ import screenshotRoutes from './routes/screenshots';
 import yaraRoutes, { syncYaraRulesToS3 } from './routes/yaras';
 import aiExplainRoutes from './routes/gemini';
 import userAgentsRoutes from './routes/userAgents';
+import analyticsRoutes from './routes/analytics';
 import ResultListener from './services/result-listener';
 import { initResultListeners } from './services/resultProcessor';
 import { initTrackScheduler } from './services/track-scheduler';
@@ -227,6 +228,7 @@ app.use('/api/screenshots', screenshotRoutes);
 app.use('/api/yaras', yaraRoutes);
 app.use('/api/ai', aiExplainRoutes);
 app.use('/api/user-agents', userAgentsRoutes);
+app.use('/api/analytics', analyticsRoutes);
 app.use('/api/bullboard', serverAdapter.getRouter());
 
 // Error handling

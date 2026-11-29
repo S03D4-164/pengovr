@@ -233,7 +233,7 @@
 import { ref, onMounted, computed, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { scanContent, initYara } from '../utils/yara-utils';
-import BackBtn from '../components/back-btn.vue';
+import BackBtn from '../components/BackBtn.vue';
 import jsQR from 'jsqr';
 import * as zip from '@zip.js/zip.js';
 import { formatDate } from '../utils/date-utils';

@@ -239,7 +239,7 @@
 
 <script>
 import { responseApi } from '../api';
-import FixedNav from '../components/fixed-nav.vue';
+import FixedNav from '../components/FixedNav.vue';
 import { formatDate } from '../utils/date-utils';
 import { scrollToSection } from '../utils/scroll-utils';
 import { downloadBlob } from '../utils/file-utils';

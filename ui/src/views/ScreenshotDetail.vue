@@ -124,8 +124,8 @@
 
 <script>
 import { screenshotApi } from '../api';
-import ScreenshotModal from '../components/screenshot-modal.vue';
-import BackBtn from '../components/back-btn.vue';
+import ScreenshotModal from '../components/ScreenshotModal.vue';
+import BackBtn from '../components/BackBtn.vue';
 import { formatDate } from '../utils/date-utils';
 import { formatImageUrl } from '../utils/format-utils';
 

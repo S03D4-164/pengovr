@@ -173,8 +173,8 @@ import beautify from 'js-beautify';
 import Prism from '../prism';
 import 'prismjs/themes/prism.css';
 import 'prismjs/plugins/line-numbers/prism-line-numbers.css';
-import InfoCard from './info-card.vue';
-import InfoTable from './info-table.vue';
+import InfoCard from './InfoCard.vue';
+import InfoTable from './InfoTable.vue';
 import { scanContent } from '../utils/yara-utils';
 import Mark from 'mark.js';
 

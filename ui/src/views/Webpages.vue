@@ -109,9 +109,9 @@
 
 <script>
 import { webpageApi } from '../api';
-import FixedNav from '../components/fixed-nav.vue';
-import ScreenshotModal from '../components/screenshot-modal.vue';
-import WebpageTable from '../components/webpage-table.vue';
+import FixedNav from '../components/FixedNav.vue';
+import ScreenshotModal from '../components/ScreenshotModal.vue';
+import WebpageTable from '../components/WebpageTable.vue';
 import { scrollToSection } from '../utils/scroll-utils';
 import { formatDate, getRelativeTime } from '../utils/date-utils';
 import { displayUrl } from '../utils/url-utils';

@@ -142,8 +142,8 @@
 </template>
 
 <script>
-import InfoCard from './info-card.vue';
-import InfoTable from './info-table.vue';
+import InfoCard from './InfoCard.vue';
+import InfoTable from './InfoTable.vue';
 import { formatDate, getRelativeTime } from '../utils/date-utils';
 
 export default {

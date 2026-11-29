@@ -103,7 +103,7 @@ import { ref, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { taskApi } from './api';
 import { useWebpageStore } from './stores/webpageStore';
-import UrlModal from './components/modal.vue';
+import UrlModal from './components/Modal.vue';
 
 const router = useRouter();
 const urlModalRef = ref<InstanceType<typeof UrlModal>>();

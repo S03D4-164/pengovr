@@ -80,8 +80,8 @@ export class ResultListener {
           JSON.stringify(webpage.option),
         );
 
-        const requests = webpage.requests || [];
-        const responses = webpage.responses || [];
+        let requests = webpage.requests || [];
+        let responses = webpage.responses || [];
         const payloads = webpage.payloads_data || [];
         const screenshots = webpage.screenshots_data || [];
         const screenshotBuffer = webpage.thumbnail;
@@ -104,14 +104,18 @@ export class ResultListener {
             let savedPayload = await PayloadModel.findOne({ md5: p.md5 });
 
             if (!savedPayload && p.s3Key) {
-              console.log(`Processing payload for MD5: ${p.md5} (size: ${p.size || 'unknown'} bytes)`);
-              
+              console.log(
+                `Processing payload for MD5: ${p.md5} (size: ${p.size || 'unknown'} bytes)`,
+              );
+
               // 10MBを超えるペイロードはハッシュ値だけ保存
               if (p.isLargePayload) {
-                console.log(`[ResultListener] Large payload detected (> 10MB): ${p.md5}. Storing hash only.`);
+                console.log(
+                  `[ResultListener] Large payload detected (> 10MB): ${p.md5}. Storing hash only.`,
+                );
                 savedPayload = await PayloadModel.findOneAndUpdate(
                   { md5: p.md5 },
-                  { 
+                  {
                     md5: p.md5,
                   },
                   { upsert: true, returnDocument: 'after' },
@@ -120,11 +124,11 @@ export class ResultListener {
                 // 10MB以下のペイロードはダウンロードして保存
                 console.log(`Downloading payload for MD5: ${p.md5}`);
                 const buffer = await downloadBuffer(p.s3Key);
-                //const text = buffer.toString('utf-8', 0, Math.min(100000, buffer.length));                
+                //const text = buffer.toString('utf-8', 0, Math.min(100000, buffer.length));
                 savedPayload = await PayloadModel.findOneAndUpdate(
                   { md5: p.md5 },
-                  { 
-                    md5: p.md5, 
+                  {
+                    md5: p.md5,
                     payload: buffer,
                   },
                   { upsert: true, returnDocument: 'after' },
@@ -168,6 +172,21 @@ export class ResultListener {
           }
         }
 
+        // Apply network captures limit from scraping options
+        const maxNetworkCaptures = webpage.option?.maxNetworkCaptures || 100;
+        if (requests.length > maxNetworkCaptures) {
+          console.warn(
+            `[ResultListener] Trimming ${requests.length} requests to ${maxNetworkCaptures} limit`,
+          );
+          requests = requests.slice(0, maxNetworkCaptures);
+        }
+        if (responses.length > maxNetworkCaptures) {
+          console.warn(
+            `[ResultListener] Trimming ${responses.length} responses to ${maxNetworkCaptures} limit`,
+          );
+          responses = responses.slice(0, maxNetworkCaptures);
+        }
+
         // 子ドキュメント (Requests, Responses) の関連付けを確実にします
         for (const req of requests) {
           req.webpage = webpageId;
@@ -184,7 +203,9 @@ export class ResultListener {
         if (requests.length > 0) {
           console.log(`Saving ${requests.length} requests to MongoDB...`);
           try {
-            const savedRequests = await RequestModel.insertMany(requests, { ordered: false });
+            const savedRequests = await RequestModel.insertMany(requests, {
+              ordered: false,
+            });
             // requestsのIDをsavedRequestsのIDで上書き
             for (let i = 0; i < requests.length; i++) {
               if (savedRequests[i]) {
@@ -202,7 +223,9 @@ export class ResultListener {
         if (responses.length > 0) {
           console.log(`Saving ${responses.length} responses to MongoDB...`);
           try {
-            const savedResponses = await ResponseModel.insertMany(responses, { ordered: false });
+            const savedResponses = await ResponseModel.insertMany(responses, {
+              ordered: false,
+            });
             // responsesのIDをsavedResponsesのIDで上書き
             for (let i = 0; i < responses.length; i++) {
               if (savedResponses[i]) {

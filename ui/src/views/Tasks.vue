@@ -214,7 +214,7 @@
 import { ref, onMounted, onUnmounted, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { taskApi, webpageApi } from '../api';
-import ScreenshotModal from '../components/screenshot-modal.vue';
+import ScreenshotModal from '../components/ScreenshotModal.vue';
 import { useWebpageStore } from '../stores/webpageStore';
 import { formatDate, getRelativeTime } from '../utils/date-utils';
 import { formatImageUrl } from '../utils/format-utils';

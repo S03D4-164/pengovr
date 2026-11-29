@@ -155,8 +155,8 @@
 <script>
 import { screenshotApi } from '../api';
 import * as zip from '@zip.js/zip.js';
-import FixedNav from '../components/fixed-nav.vue';
-import ScreenshotModal from '../components/screenshot-modal.vue';
+import FixedNav from '../components/FixedNav.vue';
+import ScreenshotModal from '../components/ScreenshotModal.vue';
 import { scrollToSection } from '../utils/scroll-utils';
 import { formatDate } from '../utils/date-utils';
 import { downloadBlob } from '../utils/file-utils';

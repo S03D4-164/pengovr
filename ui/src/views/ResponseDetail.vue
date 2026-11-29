@@ -54,12 +54,12 @@
 </template>
 
 <script>
-import BackBtn from '../components/back-btn.vue';
-import FixedNav from '../components/fixed-nav.vue';
-import BodyAnalysisCard from '../components/body-analysis-card.vue';
-import NetworkSecurityCard from '../components/network-security-card.vue';
-import HeadersSection from '../components/headers-section.vue';
-import RequestResponseInfo from '../components/request-response-info.vue';
+import BackBtn from '../components/BackBtn.vue';
+import FixedNav from '../components/FixedNav.vue';
+import BodyAnalysisCard from '../components/BodyAnalysisCard.vue';
+import NetworkSecurityCard from '../components/NetworkSecurityCard.vue';
+import HeadersSection from '../components/HeadersSection.vue';
+import RequestResponseInfo from '../components/RequestResponseInfo.vue';
 import { scrollToSection } from '../utils/scroll-utils';
 import { formatDate, getRelativeTime } from '../utils/date-utils';
 

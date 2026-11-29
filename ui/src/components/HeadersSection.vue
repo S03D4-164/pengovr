@@ -27,8 +27,8 @@
 </template>
 
 <script>
-import InfoCard from './info-card.vue';
-import InfoTable from './info-table.vue';
+import InfoCard from './InfoCard.vue';
+import InfoTable from './InfoTable.vue';
 
 export default {
   name: 'HeadersSection',

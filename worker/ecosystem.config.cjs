@@ -3,10 +3,10 @@ const path = require('path');
 module.exports = {
   apps: [
     {
-      name: 'wgeteer',
+      name: 'worker',
       script: 'src/index.ts',
       interpreter: 'node',
-      node_args: '--import tsx/esm', 
+      node_args: '--import tsx/esm',
       instances: 1,
       autorestart: true,
       env_production: {

@@ -6,7 +6,7 @@
 export interface OptionDefinition {
   key: string;
   label: string;
-  type: 'text' | 'number' | 'checkbox' | 'select' | 'textarea';
+  type: 'text' | 'number' | 'checkbox' | 'select' | 'textarea' | 'divider';
   default: any;
   placeholder?: string;
   options?: Array<{ value: any; label: string }>;
@@ -72,6 +72,22 @@ export const SCRAPING_OPTIONS: OptionDefinition[] = [
     max: 60,
     step: 5,
   },
+  // Max Requests and Responses
+  {
+    key: 'maxNetworkCaptures',
+    label: 'Max Req/Res',
+    type: 'number',
+    default: 100,
+    min: 100,
+    max: 1000,
+    step: 100,
+  },
+  {
+    key: 'divider-textarea',
+    label: '',
+    type: 'divider',
+    default: null,
+  },
   // Actions
   {
     key: 'actions',
@@ -83,10 +99,16 @@ export const SCRAPING_OPTIONS: OptionDefinition[] = [
   // Extra Headers
   {
     key: 'extraHeaders',
-    label: 'Extra Headers',
+    label: 'Ex Headers',
     type: 'textarea',
     default: undefined,
     placeholder: 'Header: Value',
+  },
+  {
+    key: 'divider-checkbox',
+    label: '',
+    type: 'divider',
+    default: null,
   },
   // Disable Script
   {
