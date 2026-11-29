@@ -22,9 +22,10 @@ services:
   worker-prod:
     build:
       context: worker
-      dockerfile: Dockerfile.alpine
+      dockerfile: Dockerfile.prod
       args:
         - DOCKER_BUILDKIT=1
+        - PNPM_VERSION=${PNPM_VERSION}
         - NODE_ENV=production
       cache_from:
         - worker-prod:latest
@@ -58,9 +59,10 @@ services:
   enricher-prod:
     build:
       context: enricher
-      dockerfile: Dockerfile.alpine
+      dockerfile: Dockerfile.prod
       args:
         - DOCKER_BUILDKIT=1
+        - PNPM_VERSION=${PNPM_VERSION}
       cache_from:
         - enricher-prod:latest
     container_name: enricher-prod

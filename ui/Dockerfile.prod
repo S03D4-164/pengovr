@@ -1,10 +1,12 @@
 # Build stage
 FROM node@sha256:8efd3ed25d83b4328df873ed9853a5bd97ffce8eb3498785e45c3e7297571f0e AS builder
 
+ARG PNPM_VERSION
 ENV APP_HOME=/app/ui
+ENV PNPM_VERSION=${PNPM_VERSION}
 WORKDIR $APP_HOME
 
-RUN npm install -g pnpm@12.16.1
+RUN npm install -g pnpm@${PNPM_VERSION}
 
 # Copy package files
 COPY ui/package.json ui/pnpm-lock.yaml ui/tsconfig.json ui/vite.config.ts ui/index.html ./
