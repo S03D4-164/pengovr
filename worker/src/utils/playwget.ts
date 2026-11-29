@@ -3,7 +3,7 @@ import { BrowserContext, Page, chromium } from 'rebrowser-playwright-core';
 process.env.REBROWSER_PATCHES_RUNTIME_FIX_MODE = 'addBinding';
 import { protectIt } from './playwright-afp/index.js';
 
-import logger from './logger.js';
+import logger, { truncateUrl } from './logger.js';
 import { saveRequest, saveResponse } from './playwgetIntercept.js';
 import { savePayload } from './payload.js';
 import {
@@ -427,12 +427,12 @@ async function playwget(webpage: any): Promise<any> {
   // Listen for favicon responses
   client.on('Network.responseReceived', async (params) => {
     const { response, requestId } = params; // Extract requestId here
-    console.log(response.url);
+    logger.debug(truncateUrl(response.url));
     if (
       response.url.endsWith('favicon.ico') ||
       response.url.includes('/favicon')
     ) {
-      console.log(`Favicon response received: ${response.url}`);
+      logger.debug(`Favicon response received: ${truncateUrl(response.url)}`);
       // Fetch response body via CDP using the correct requestId
       const { body, base64Encoded } = await client.send(
         'Network.getResponseBody',

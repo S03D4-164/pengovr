@@ -2,6 +2,7 @@ import { Worker, Job } from 'bullmq';
 import config from './config/index.js';
 import Scraper from './scraper.js';
 import { ensureBucketExists } from './utils/s3.js';
+import { truncateUrl } from './utils/logger.js';
 
 const queueName = config.queueName;
 const scraper = new Scraper();
@@ -24,7 +25,7 @@ async function main() {
     queueName,
     async (job: Job) => {
       const { url, options, webpageId } = job.data;
-      console.log(`[Job ${job.id}] Processing URL: ${url}`);
+      console.log(`[Job ${job.id}] Processing URL: ${truncateUrl(url)}`);
 
       try {
         // Execute scraping

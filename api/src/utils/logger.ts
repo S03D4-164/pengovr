@@ -1,6 +1,5 @@
 export const logError = (message: string, err: any) => {
-  const timestamp = new Date().toISOString();
-  console.error(`[${timestamp}] ${message}:`, err.message || err);
+  console.error(`[ERROR] ${message}:`, err.message || err);
 };
 
 let lastErrorTime = 0;

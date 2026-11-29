@@ -176,7 +176,7 @@ import 'prismjs/plugins/line-numbers/prism-line-numbers.css';
 import InfoCard from './InfoCard.vue';
 import InfoTable from './InfoTable.vue';
 import { scanContent } from '../utils/yara-utils';
-import Mark from 'mark.js';
+import * as Mark from 'mark.js';
 
 export default {
   name: 'BodyAnalysisCard',
@@ -304,7 +304,7 @@ export default {
       if (!codeEl) return;
 
       // mark.js インスタンスを作成
-      const instance = new Mark(codeEl);
+      const instance = new Mark.default(codeEl);
 
       // 既に存在するハイライトをクリア
       instance.unmark();

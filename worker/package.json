@@ -1,9 +1,8 @@
 {
-  "name": "wgeteer",
+  "name": "pengovr-worker",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "packageManager": "pnpm@12.16.1",
   "scripts": {
     "dev": "node --import tsx/esm --watch src/index.ts",
     "build": "tsc",

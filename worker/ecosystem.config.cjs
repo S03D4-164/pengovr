@@ -20,8 +20,6 @@ module.exports = {
       watch: false,
       ignore_watch: ['node_modules', 'public', 'logs'],
       max_memory_restart: '4G',
-      error_file: './logs/err.log',
-      out_file: './logs/out.log',
       log_file: './logs/combined.log',
       time: true,
     },

@@ -14,8 +14,6 @@ module.exports = {
         NODE_ENV: 'development',
         VITE_API_URL: 'http://localhost:3000',
       },
-      error_file: '/app/ui/logs/pm2-error.log',
-      out_file: '/app/ui/logs/pm2-out.log',
       log_file: '/app/ui/logs/pm2-combined.log',
       time: true,
     },

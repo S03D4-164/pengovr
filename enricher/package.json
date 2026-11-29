@@ -1,11 +1,9 @@
 {
-  "name": "pengovr-enrichment-worker",
+  "name": "pengovr-enricher",
   "version": "0.1.0",
   "description": "Enrichment worker for web scraping",
-  "main": "src/enrichment-worker.ts",
   "type": "module",
   "private": true,
-  "packageManager": "pnpm@12.16.1",
   "scripts": {
     "build": "tsc",
     "start": "node dist/index.js",

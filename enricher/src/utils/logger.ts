@@ -16,13 +16,13 @@ const formatArgs = (args: unknown[]) => args.map(formatMessage).join(' ');
 
 const logger = {
   debug: (...args: unknown[]) =>
-    console.debug(`[wgeteer] DEBUG ${new Date().toISOString()} ${formatArgs(args)}`),
+    console.debug(`[DEBUG] ${formatArgs(args)}`),
   info: (...args: unknown[]) =>
-    console.info(`[wgeteer] INFO  ${new Date().toISOString()} ${formatArgs(args)}`),
+    console.info(`[INFO] ${formatArgs(args)}`),
   warn: (...args: unknown[]) =>
-    console.warn(`[wgeteer] WARN  ${new Date().toISOString()} ${formatArgs(args)}`),
+    console.warn(`[WARN] ${formatArgs(args)}`),
   error: (...args: unknown[]) =>
-    console.error(`[wgeteer] ERROR ${new Date().toISOString()} ${formatArgs(args)}`),
+    console.error(`[ERROR] ${formatArgs(args)}`),
 };
 
 export default logger;

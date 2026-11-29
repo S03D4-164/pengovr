@@ -4,7 +4,6 @@
   "description": "Express API for web scraping application",
   "main": "dist/index.js",
   "private": true,
-  "packageManager": "pnpm@12.16.1",
   "scripts": {
     "build": "tsc",
     "start": "node dist/index.js",
