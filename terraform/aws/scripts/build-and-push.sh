@@ -7,7 +7,7 @@ AWS_PROFILE="${2:-default}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 AWS_DIR="$(dirname "$SCRIPT_DIR")"
 PROJECT_ROOT="$(dirname "$(dirname "$AWS_DIR")")"
-DOCKERFILE_PATH="${PROJECT_ROOT}/wgeteer"
+DOCKERFILE_PATH="${PROJECT_ROOT}/worker"
 
 # Terraform 出力を一度に取得
 cd "$AWS_DIR"

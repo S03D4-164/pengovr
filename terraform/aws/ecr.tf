@@ -1,5 +1,5 @@
 # Worker サービス用 ECR リポジトリ
-# CDK の DockerImageAsset と同様に、wgeteer の Docker イメージをビルド・プッシュする
+# CDK の DockerImageAsset と同様に、worker の Docker イメージをビルド・プッシュする
 resource "aws_ecr_repository" "worker" {
   name                 = "pengovr-backend"
   image_tag_mutability = "MUTABLE"
