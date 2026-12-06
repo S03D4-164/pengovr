@@ -1,10 +1,10 @@
-import { QueueEvents, Queue } from 'bullmq';
 import {
   GetObjectCommand,
   DeleteObjectCommand,
   DeleteObjectsCommand,
   ListObjectsV2Command,
 } from '@aws-sdk/client-s3';
+import { QueueEvents, Queue } from 'bullmq';
 import s3Client, { downloadBuffer } from '../utils/s3'; // 共通のクライアントをインポート
 import mongoose from 'mongoose';
 import WebsiteModel from '../models/website';
@@ -12,6 +12,7 @@ import WebpageModel from '../models/webpage';
 import ResponseModel from '../models/response';
 import PayloadModel from '../models/payload';
 import { HarfileModel } from '../models/harfile';
+import YaraModel from '../models/yara';
 import config from '../config';
 import { logError, shouldLog } from '../utils/logger';
 
@@ -41,6 +42,7 @@ async function getJsonFromS3(key: string) {
 export function initResultListeners(
   redisConnection: any,
   enrichmentQueue: Queue,
+  dbSaveQueue?: Queue,
 ) {
   console.log(
     `[ResultProcessor] Initializing listeners for queue: ${config.enrichmentQueue}`,
@@ -115,6 +117,42 @@ export function initResultListeners(
         return;
       }
     } else if (['enrichment', 'yara', 'wappalyzer', 'dns'].includes(job.name)) {
+      // Queue enrichment result to db-save-queue for controlled concurrency
+      if (dbSaveQueue) {
+        const targetWebpageId = job.data.webpageId;
+        const s3Key = `webpages/${targetWebpageId}/enrichments/${job.name}.json`;
+
+        const saveTaskId = `enrichment-${job.name}-${targetWebpageId}`;
+        await dbSaveQueue.add(
+          'save_enrichment_results',
+          {
+            jobId: job.id,
+            jobName: job.name,
+            webpageId: targetWebpageId,
+            s3Key,
+            timestamp: new Date().toISOString(),
+          },
+          {
+            jobId: saveTaskId,
+            attempts: 3,
+            backoff: {
+              type: 'exponential',
+              delay: 1000,
+            },
+          },
+        );
+
+        console.log(
+          `[ResultProcessor] Queued enrichment save task ${saveTaskId} to db-save-queue for job ${job.id}`,
+        );
+        return;
+      }
+
+      // Fallback: direct save if dbSaveQueue is not available (backward compatibility)
+      console.warn(
+        '[ResultProcessor] dbSaveQueue not provided, falling back to direct save (not recommended)',
+      );
+
       // Worker側で保存した jobId.json を取得
       const targetWebpageId = job.data.webpageId;
       const s3Key = `webpages/${targetWebpageId}/enrichments/${job.name}.json`;
@@ -430,6 +468,137 @@ export function initResultListeners(
   enrichmentEvents.on('error', (error) => {
     if (shouldLog()) {
       logError(`[ResultProcessor] QueueEvents error:`, error);
+    }
+  });
+}
+
+/**
+ * Initialize listener for DB save queue completion events
+ * Triggers enrichment tasks after MongoDB persistence is complete
+ */
+export function initDbSaveResultListener(
+  redisConnection: any,
+  enrichmentQueue: Queue,
+) {
+  console.log(
+    `[ResultProcessor] Initializing DB save result listener for queue: db-save`,
+  );
+  const dbSaveEvents = new QueueEvents('db-save', {
+    connection: redisConnection,
+  });
+
+  dbSaveEvents.on('completed', async ({ jobId, returnvalue }) => {
+    const timestamp = new Date().toISOString();
+    console.log(
+      `[${timestamp}] [DBSaveResultListener] DB save job ${jobId} completed. Processing enrichment queue...`,
+    );
+
+    try {
+      const saveResult =
+        typeof returnvalue === 'string' ? JSON.parse(returnvalue) : returnvalue;
+
+      const { webpageId, shouldEnrich, resultKey, type } = saveResult;
+
+      // Skip enrichment queueing for enrichment result saves (type: 'enrichment')
+      // Only queue enrichment tasks after scraping results are saved (type: 'scraping')
+      if (type === 'enrichment') {
+        console.log(
+          `[DBSaveResultListener] Skipping enrichment queue for enrichment save job (already enriched)`,
+        );
+        return;
+      }
+
+      if (!shouldEnrich) {
+        console.log(
+          `[DBSaveResultListener] Skipping enrichment for Webpage ${webpageId} (noenrich option enabled)`,
+        );
+        return;
+      }
+
+      // Queue enrichment tasks
+      console.log(
+        `[DBSaveResultListener] Queueing enrichment tasks (yara, wappalyzer, dns) for Webpage ${webpageId}...`,
+      );
+
+      const yaraRules = await YaraModel.find({ valid: true }).lean();
+      const webpage = await WebpageModel.findById(webpageId);
+
+      if (!webpage) {
+        console.warn(
+          `[DBSaveResultListener] Webpage ${webpageId} not found for enrichment`,
+        );
+        return;
+      }
+
+      const baseTaskData = {
+        webpageId,
+        resultKey,
+        url: webpage.url || webpage.input,
+        timestamp: new Date().toISOString(),
+      };
+
+      // Create flow with parallel enrichment tasks
+      const { FlowProducer } = await import('bullmq');
+      const flowProducer = new FlowProducer({
+        connection: redisConnection,
+      });
+
+      await flowProducer.add({
+        name: 'enrichment_finalizer',
+        queueName: config.enrichmentQueue,
+        data: { webpageId, resultKey },
+        opts: { jobId: `finalizer-${webpageId}` },
+        children: [
+          {
+            name: 'yara',
+            data: { ...baseTaskData, content: webpage.content, yaraRules },
+            queueName: config.enrichmentQueue,
+            opts: {
+              jobId: `yara-${webpageId}`,
+              attempts: 2,
+              backoff: { type: 'fixed', delay: 0 },
+              ignoreDependencyOnFailure: true,
+            },
+          },
+          {
+            name: 'wappalyzer',
+            data: { ...baseTaskData, content: webpage.content },
+            queueName: config.enrichmentQueue,
+            opts: {
+              jobId: `wappalyzer-${webpageId}`,
+              attempts: 2,
+              backoff: { type: 'fixed', delay: 0 },
+              ignoreDependencyOnFailure: true,
+            },
+          },
+          {
+            name: 'dns',
+            data: { ...baseTaskData, remoteAddress: webpage.remoteAddress },
+            queueName: config.enrichmentQueue,
+            opts: {
+              jobId: `dns-${webpageId}`,
+              attempts: 3,
+              backoff: { type: 'exponential', delay: 1000 },
+              ignoreDependencyOnFailure: true,
+            },
+          },
+        ],
+      });
+
+      console.log(
+        `[${timestamp}] [DBSaveResultListener] Enrichment tasks queued for Webpage ${webpageId}`,
+      );
+    } catch (err: any) {
+      console.error(
+        `[DBSaveResultListener] Failed to queue enrichment for DB save job ${jobId}:`,
+        err,
+      );
+    }
+  });
+
+  dbSaveEvents.on('error', (error) => {
+    if (shouldLog()) {
+      logError(`[DBSaveResultListener] QueueEvents error:`, error);
     }
   });
 }

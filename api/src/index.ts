@@ -22,7 +22,11 @@ import aiExplainRoutes from './routes/gemini';
 import userAgentsRoutes from './routes/userAgents';
 import analyticsRoutes from './routes/analytics';
 import ResultListener from './services/result-listener';
-import { initResultListeners } from './services/resultProcessor';
+import {
+  initResultListeners,
+  initDbSaveResultListener,
+} from './services/result-processor';
+import { initDbSaveWorker } from './services/db-save-worker';
 import { initTrackScheduler } from './services/track-scheduler';
 import { logError, shouldLog } from './utils/logger';
 import { initializeAndEmptyBucket } from './utils/s3';
@@ -156,6 +160,17 @@ const enrichmentQueue = new Queue(config.enrichmentQueue, {
   if (shouldLog()) logError('BullMQ Queue Error (Enrichment)', err);
 });
 
+// Initialize DB Save Queue (for MongoDB persistence with controlled concurrency)
+const dbSaveQueue = new Queue('db-save', {
+  connection: redis as any,
+  defaultJobOptions: {
+    removeOnComplete: 100,
+    removeOnFail: 100,
+  },
+}).on('error', (err) => {
+  if (shouldLog()) logError('BullMQ Queue Error (DB Save)', err);
+});
+
 // Initialize Scheduler Queue
 const schedulerQueue = new Queue('tracking-scheduler', {
   connection: redis as any,
@@ -167,6 +182,7 @@ const schedulerQueue = new Queue('tracking-scheduler', {
 app.locals.redis = redis;
 app.locals.scrapingQueue = scrapingQueue;
 app.locals.enrichmentQueue = enrichmentQueue;
+app.locals.dbSaveQueue = dbSaveQueue;
 app.locals.schedulerQueue = schedulerQueue;
 
 // Initialize Bull Board
@@ -177,6 +193,7 @@ createBullBoard({
   queues: [
     new BullMQAdapter(scrapingQueue),
     new BullMQAdapter(enrichmentQueue),
+    new BullMQAdapter(dbSaveQueue),
     new BullMQAdapter(schedulerQueue),
   ],
   serverAdapter: serverAdapter,
@@ -191,18 +208,29 @@ redis.once('ready', () => {
     try {
       await scrapingQueue.obliterate({ force: true });
       await enrichmentQueue.obliterate({ force: true });
+      await dbSaveQueue.obliterate({ force: true });
       console.log('[BullMQ] Queues cleared successfully via obliterate.');
     } catch (err) {
       console.error('[BullMQ] Failed to clear queues:', err);
     }
   })();
 
-  // Start BullMQ result listener
-  const resultListener = new ResultListener(redis, enrichmentQueue);
+  // Start BullMQ result listener (queues DB save tasks)
+  const resultListener = new ResultListener(
+    redis,
+    enrichmentQueue,
+    dbSaveQueue,
+  );
   resultListener.listen();
 
+  // Start DB Save Worker (processes MongoDB persistence with controlled concurrency)
+  initDbSaveWorker(redis);
+
+  // Start DB Save Result Listener (queues enrichment tasks after DB save completes)
+  initDbSaveResultListener(redis, enrichmentQueue);
+
   // Start Enrichment result listener (GSB, Gemini, YARA results)
-  initResultListeners(redis, enrichmentQueue);
+  initResultListeners(redis, enrichmentQueue, dbSaveQueue);
 
   // Start scheduled track checking
   initTrackScheduler(redis, scrapingQueue, schedulerQueue);
