@@ -1,0 +1,5 @@
+# pnpm v10+ の設定は package.json の "pnpm" フィールドではなくここに置く。
+# tsx が依存する esbuild のビルドスクリプトのみを許可する。
+packages: []
+onlyBuiltDependencies:
+  - esbuild

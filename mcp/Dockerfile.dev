@@ -1,0 +1,36 @@
+ARG NODE_IMAGE_SHA_DEBIAN_DEV
+ARG PNPM_VERSION
+
+FROM node@sha256:${NODE_IMAGE_SHA_DEBIAN_DEV}
+
+ARG PNPM_VERSION
+ENV APP_HOME=/app/mcp
+ENV PNPM_VERSION=${PNPM_VERSION}
+WORKDIR $APP_HOME
+
+RUN npm cache clean --force && npm uninstall -g pnpm || true && npm install -g pnpm@${PNPM_VERSION} --allow-scripts=pnpm --force
+
+RUN chown -R node:node /app
+
+# 対話モードによるエラーを完全に防ぐ
+ENV CI=true
+
+USER node
+
+# 依存関係ファイルのみ先にコピー（レイヤーキャッシュ活用）
+COPY --chown=node:node package.json ./package.json
+COPY --chown=node:node pnpm-lock.yaml ./pnpm-lock.yaml
+COPY --chown=node:node pnpm-workspace.yaml ./pnpm-workspace.yaml
+COPY --chown=node:node tsconfig.json ./tsconfig.json
+
+# 依存関係をインストール（ビルドスクリプトは使用しない。tsx/esbuildはoptional依存の
+# バイナリを直接利用するため、api-devと同じ --ignore-scripts 構成で十分動作する）
+RUN pnpm install --frozen-lockfile --ignore-scripts --store-dir=/home/node/.local/share/pnpm/store --silent
+
+# ソースコードはcomposeでマウントするため、イメージにも念のためコピー
+COPY --chown=node:node src ./src
+
+EXPOSE 3100
+
+# 開発用: ソース変更を検知して自動再起動するHTTPトランスポート
+CMD ["pnpm", "exec", "tsx", "watch", "src/http.ts"]

@@ -94,6 +94,37 @@ services:
     network_mode: host
     restart: unless-stopped
 
+  # MCP Server (dev) - Streamable HTTP + tsx watch によるホットリロード
+  mcp-dev:
+    build:
+      context: mcp
+      dockerfile: Dockerfile.dev
+      args:
+        - DOCKER_BUILDKIT=1
+        - NODE_IMAGE_SHA_DEBIAN_DEV=${NODE_IMAGE_SHA_DEBIAN_DEV}
+        - PNPM_VERSION=${PNPM_VERSION}
+      cache_from:
+        - mcp-dev:latest
+    container_name: mcp-dev
+    environment:
+      - NODE_ENV=development
+      - PENGOVR_API_BASE_URL=http://127.0.0.1:3000
+      - PENGOVR_MCP_TOKEN=${PENGOVR_MCP_TOKEN:-dev-token}
+      - PENGOVR_MCP_PORT=3100
+      - CI=true
+    volumes:
+      - ./mcp/src:/app/mcp/src:cached
+      - ./mcp/package.json:/app/mcp/package.json:ro
+      - mcp-node-modules:/app/mcp/node_modules
+    working_dir: /app/mcp
+    command: pnpm exec tsx watch src/http.ts
+    tty: true
+    init: true
+    depends_on:
+      - api-dev
+    restart: unless-stopped
+    network_mode: host
+
   # Mongo Express - MongoDB GUI Management
   mongo-express:
     image: mongo-express:latest
@@ -117,3 +148,4 @@ volumes:
   mongo1-data:
   api-node-modules:
   ui-node-modules:
+  mcp-node-modules:

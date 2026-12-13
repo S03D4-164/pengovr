@@ -46,6 +46,23 @@ services:
     extra_hosts:
       - 'mongo1:127.0.0.1'
 
+  # MCP Server (agent access to pengovr tools)
+  mcp-prod:
+    build:
+      context: .
+      dockerfile: mcp/Dockerfile.prod
+      args:
+        - DOCKER_BUILDKIT=1
+        - PNPM_VERSION=${PNPM_VERSION}
+    container_name: mcp-prod
+    environment:
+      - PENGOVR_API_BASE_URL=http://127.0.0.1:3000
+      - PENGOVR_MCP_TOKEN=${PENGOVR_MCP_TOKEN}
+      - PENGOVR_MCP_PORT=3100
+    working_dir: /app/mcp
+    restart: unless-stopped
+    network_mode: host
+
   # UI Service
   ui-prod:
     build:
