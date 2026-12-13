@@ -52,6 +52,21 @@
               >
             </td>
           </tr>
+          <tr v-if="website.tag && website.tag.length > 0">
+            <th class="opacity-60">Tags</th>
+            <td>
+              <div class="flex flex-wrap gap-1">
+                <span
+                  v-for="(t, idx) in website.tag"
+                  :key="idx"
+                  class="badge badge-warning badge-outline badge-md font-semibold"
+                  :title="t.key + ': ' + t.value"
+                >
+                  {{ t.key }}:{{ t.value }}
+                </span>
+              </div>
+            </td>
+          </tr>
         </InfoTable>
       </InfoCard>
 

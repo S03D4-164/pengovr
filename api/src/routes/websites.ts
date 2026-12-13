@@ -46,6 +46,33 @@ router.get('/', async (req, res) => {
       query['track.counter'] = { $gt: 0 };
     }
 
+    // タグ検索: "key:value" 形式で tag 配列内を検索
+    // key のみ指定(例: "category")でも、"key:value"(例: "category:phishing")でも可
+    const tagSearch = (req.query.tag as string) || '';
+    if (tagSearch) {
+      const colonIdx = tagSearch.indexOf(':');
+      if (colonIdx > 0) {
+        const tagKey   = tagSearch.slice(0, colonIdx).trim();
+        const tagValue = tagSearch.slice(colonIdx + 1).trim();
+        query['tag'] = {
+          $elemMatch: {
+            key:   { $regex: tagKey,   $options: 'i' },
+            value: { $regex: tagValue, $options: 'i' },
+          },
+        };
+      } else {
+        // コロンなし → key または value のどちらかに部分一致
+        query['tag'] = {
+          $elemMatch: {
+            $or: [
+              { key:   { $regex: tagSearch, $options: 'i' } },
+              { value: { $regex: tagSearch, $options: 'i' } },
+            ],
+          },
+        };
+      }
+    }
+
     const [websites, total] = await Promise.all([
       WebsiteModel.find(query)
         .sort({ updatedAt: -1 })
@@ -307,10 +334,10 @@ router.post('/:id/gsb-lookup-v5', async (req, res) => {
   }
 });
 
-// Update website track settings
+// Update website track and tag settings
 router.patch('/:id', async (req, res) => {
   try {
-    const { track } = req.body;
+    const { track, tag } = req.body;
     const website = await WebsiteModel.findById(req.params.id);
 
     if (!website) {
@@ -318,19 +345,27 @@ router.patch('/:id', async (req, res) => {
     }
 
     // Update track settings
-    if (track.counter !== undefined) {
-      website.track.counter = track.counter;
+    if (track !== undefined) {
+      if (track.counter !== undefined) {
+        website.track.counter = track.counter;
+      }
+
+      if (track.period !== undefined) {
+        website.track.period = track.period;
+      }
+
+      if (track.option) {
+        website.track.option = {
+          ...website.track.option,
+          ...track.option,
+        };
+      }
     }
 
-    if (track.period !== undefined) {
-      website.track.period = track.period;
-    }
-
-    if (track.option) {
-      website.track.option = {
-        ...website.track.option,
-        ...track.option,
-      };
+    // Update tag settings
+    // tag: 配列を渡すと完全上書き、nullを渡すとクリア
+    if (tag !== undefined) {
+      website.tag = tag === null ? [] : tag;
     }
 
     await website.save();

@@ -44,6 +44,12 @@
             class="input input-bordered input-sm flex-1"
           />
           <input
+            v-model="tagQuery"
+            @keyup.enter="handleSearch"
+            placeholder="Tag (e.g. category:phishing)"
+            class="input input-bordered input-sm w-52"
+          />
+          <input
             v-model="startDate"
             type="date"
             class="input input-bordered input-sm w-36"
@@ -69,7 +75,7 @@
           </button>
           <button
             @click="clearSearch"
-            v-if="searchQuery || startDate || endDate || onlyTracking"
+            v-if="searchQuery || startDate || endDate || onlyTracking || tagQuery"
             class="btn btn-ghost btn-sm"
           >
             Clear
@@ -192,6 +198,19 @@
                   >
                     Track: {{ website.track.counter }} tasks /
                     {{ website.track.period || 1 }}h
+                  </span>
+                </div>
+                <div
+                  v-if="website.tag && website.tag.length > 0"
+                  class="flex flex-wrap gap-1 mt-1"
+                >
+                  <span
+                    v-for="(t, idx) in website.tag"
+                    :key="idx"
+                    class="badge badge-warning badge-outline badge-sm font-semibold"
+                    :title="t.key + ': ' + t.value"
+                  >
+                    {{ t.key }}:{{ t.value }}
                   </span>
                 </div>
               </div>
@@ -350,6 +369,7 @@ export default {
       currentPage: 1,
       limit: 10,
       searchQuery: '',
+      tagQuery: '',
       startDate: '',
       endDate: '',
       onlyTracking: false,
@@ -390,6 +410,7 @@ export default {
           this.startDate,
           this.endDate,
           this.onlyTracking,
+          this.tagQuery,
         );
         console.log('Websites response:', response);
         this.data = response;
@@ -411,6 +432,7 @@ export default {
     },
     clearSearch() {
       this.searchQuery = '';
+      this.tagQuery = '';
       this.startDate = '';
       this.endDate = '';
       this.onlyTracking = false;

@@ -447,11 +447,11 @@ async function playwget(webpage: any): Promise<any> {
   
   try {
     await page.goto(webpage.input, {
-      timeout: webpage.option.timeout * 1000,
+      timeout: (webpage.option.timeout ?? 60) * 1000,
       referer: webpage.option.referer,
       waitUntil: waitUntilOption,
     });
-    const delay = webpage.option.delay * 1000;
+    const delay = (webpage.option.delay ?? 10) * 1000;
     await new Promise((done) => setTimeout(done, delay));
     // Turnstile check
     await checkTurnstile(page);

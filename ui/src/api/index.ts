@@ -163,6 +163,7 @@ export const websiteApi = {
     startDate = '',
     endDate = '',
     onlyTracking = false,
+    tag = '',
   ) =>
     api.get('/websites', {
       page: page.toString(),
@@ -171,6 +172,7 @@ export const websiteApi = {
       startDate,
       endDate,
       onlyTracking: onlyTracking.toString(),
+      tag,
     }),
   getWebsite: (id: string) => api.get(`/websites/${id}`),
   getWebsiteByUrl: (url: string) => api.get(`/websites/by-url/${url}`),
