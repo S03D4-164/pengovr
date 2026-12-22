@@ -96,21 +96,44 @@ export async function downloadString(key: string): Promise<string> {
 }
 
 /**
- * Downloads an object from MinIO/S3 and returns its Buffer content
+ * Delay helper for retry logic
  */
-export async function downloadBuffer(key: string): Promise<Buffer> {
-  const command = new GetObjectCommand({
-    Bucket: config.s3.bucket,
-    Key: key,
-  });
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
 
-  const response = await s3Client.send(command);
-  if (!response.Body) {
-    throw new Error(`Empty body for object: ${key}`);
+/**
+ * Downloads an object from MinIO/S3 and returns its Buffer content
+ * Retries on NoSuchKey errors to handle race conditions with upload timing
+ */
+export async function downloadBuffer(key: string, retries = 3, retryDelay = 2000): Promise<Buffer> {
+  for (let attempt = 1; attempt <= retries; attempt++) {
+    try {
+      const command = new GetObjectCommand({
+        Bucket: config.s3.bucket,
+        Key: key,
+      });
+
+      const response = await s3Client.send(command);
+      if (!response.Body) {
+        throw new Error(`Empty body for object: ${key}`);
+      }
+
+      const byteArray = await response.Body.transformToByteArray();
+      return Buffer.from(byteArray);
+    } catch (err: any) {
+      if (err.Code === 'NoSuchKey' && attempt < retries) {
+        console.warn(
+          `[S3] NoSuchKey for "${key}" (attempt ${attempt}/${retries}). Retrying in ${retryDelay}ms...`,
+        );
+        await delay(retryDelay * attempt);
+        continue;
+      }
+      throw err;
+    }
   }
 
-  const byteArray = await response.Body.transformToByteArray();
-  return Buffer.from(byteArray);
+  throw new Error(`Failed to download "${key}" after ${retries} attempts`);
 }
 
 export default s3Client;

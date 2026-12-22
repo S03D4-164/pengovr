@@ -213,7 +213,7 @@ resource "aws_cloudwatch_metric_alarm" "queue_length_high" {
 resource "aws_cloudwatch_metric_alarm" "queue_length_low" {
   alarm_name          = "pengovr-queue-length-low"
   comparison_operator = "LessThanThreshold"
-  evaluation_periods  = 3
+  evaluation_periods  = 5
   metric_name         = "WaitingJobCount"
   namespace           = "BullMQ/Metrics"
   period              = 60
@@ -244,7 +244,7 @@ resource "aws_appautoscaling_policy" "ecs_policy_scale_out" {
 
     step_adjustment {
       metric_interval_upper_bound = 5
-      scaling_adjustment          = 1
+      scaling_adjustment          = 2
     }
 
     step_adjustment {
@@ -255,12 +255,18 @@ resource "aws_appautoscaling_policy" "ecs_policy_scale_out" {
 
     step_adjustment {
       metric_interval_lower_bound = 10
-      metric_interval_upper_bound = 50
-      scaling_adjustment          = 10
+      metric_interval_upper_bound = 30
+      scaling_adjustment          = 15
     }
 
     step_adjustment {
-      metric_interval_lower_bound = 50
+      metric_interval_lower_bound = 30
+      metric_interval_upper_bound = 60
+      scaling_adjustment          = 30
+    }
+
+    step_adjustment {
+      metric_interval_lower_bound = 60
       metric_interval_upper_bound = 100
       scaling_adjustment          = 50
     }
@@ -281,13 +287,13 @@ resource "aws_appautoscaling_policy" "ecs_policy_scale_in" {
   service_namespace  = aws_appautoscaling_target.ecs_target.service_namespace
 
   step_scaling_policy_configuration {
-    adjustment_type          = "ChangeInCapacity"
-    cooldown                 = 180
+    adjustment_type          = "ExactCapacity"
+    cooldown                 = 300
     metric_aggregation_type  = "Average"
 
     step_adjustment {
       metric_interval_upper_bound = 0
-      scaling_adjustment          = -100
+      scaling_adjustment          = 0
     }
   }
 }

@@ -535,8 +535,29 @@ export function initDbSaveWorker(redisConnection: Redis): Worker {
     console.log(`[DBSaveWorker] Job ${job.id} completed successfully`);
   });
 
-  dbSaveWorker.on('failed', (job, err) => {
+  dbSaveWorker.on('failed', async (job, err) => {
     console.error(`[DBSaveWorker] Job ${job?.id} failed:`, err.message);
+
+    // Update webpage with error so UI stops showing "Loading..."
+    const webpageId = job?.data?.webpageId;
+    if (webpageId) {
+      try {
+        await WebpageModel.findByIdAndUpdate(webpageId, {
+          $set: {
+            error: `Data save failed: ${err.message}`,
+            updatedAt: new Date(),
+          },
+        });
+        console.log(
+          `[DBSaveWorker] Updated Webpage ${webpageId} with error status`,
+        );
+      } catch (updateErr: any) {
+        console.error(
+          `[DBSaveWorker] Failed to update webpage error status:`,
+          updateErr.message,
+        );
+      }
+    }
   });
 
   return dbSaveWorker;

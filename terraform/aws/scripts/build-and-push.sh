@@ -39,7 +39,7 @@ echo "🏗️  Docker イメージをビルド中..."
 docker build \
   --network=host \
   --provenance=false \
-  --file "${DOCKERFILE_PATH}/Dockerfile.alpine" \
+  --file "${DOCKERFILE_PATH}/Dockerfile.prod" \
   --tag "${IMAGE_URI}" \
   "${DOCKERFILE_PATH}"
 
