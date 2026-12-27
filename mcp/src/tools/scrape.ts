@@ -23,6 +23,8 @@ interface CreateTaskResult {
 const DEFAULT_SCRAPING_OPTIONS = {
   timeout: 60,  // 秒
   delay: 10,    // 秒
+  language: 'ja',
+  maxNetworkCaptures: 100,
 };
 
 function mergeOptions(userOptions?: Record<string, unknown>): Record<string, unknown> {

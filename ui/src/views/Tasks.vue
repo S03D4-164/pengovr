@@ -8,8 +8,26 @@
     >
       <div class="flex items-center gap-4">
         <span class="text-base-content/70 font-medium"
-          >Total: {{ webpages.length }} webpages</span
+          >Total: <span class="badge badge-ghost">{{ webpages.length }}</span></span
         >
+        <span class="text-sm opacity-30">|</span>
+        <span class="text-base-content/70 font-medium"
+          >Processing: <span class="badge badge-warning">{{ processingCount }}</span></span
+        >
+        <span class="text-sm opacity-30">|</span>
+        <span class="text-base-content/70 font-medium"
+          >Completed: <span class="badge badge-success">{{ completedCount }}</span></span
+        >
+        <span class="text-sm opacity-30">|</span>
+        <span class="text-base-content/70 font-medium"
+          >Error: <span class="badge badge-error">{{ errorCount }}</span></span
+        >
+        <template v-if="timeoutCount > 0">
+          <span class="text-sm opacity-30">|</span>
+          <span class="text-base-content/70 font-medium"
+            >Timeout: <span class="badge badge-ghost">{{ timeoutCount }}</span></span
+          >
+        </template>
         <div class="flex items-center gap-2">
           <span
             v-if="autoRefreshing"
@@ -27,6 +45,12 @@
           </span>
         </div>
       </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tabs tabs-bordered mb-4">
+      <a class="tab" :class="{ 'tab-active': activeTab === 'recent' }" @click="switchTab('recent')">Recent</a>
+      <a class="tab" :class="{ 'tab-active': activeTab === 'session' }" @click="switchTab('session')">Session</a>
     </div>
 
     <!-- Table Container -->
@@ -211,7 +235,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, watch } from 'vue';
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { taskApi, webpageApi } from '../api';
 import ScreenshotModal from '../components/ScreenshotModal.vue';
@@ -224,24 +248,69 @@ const router = useRouter();
 const showModal = ref(false);
 const modalScreenshotId = ref<string | null>(null);
 const autoRefreshing = ref(true);
+const activeTab = ref<'recent' | 'session'>('recent');
 let intervalId: number | undefined;
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api';
 const { createdWebpageIds, getWebpageIds, addWebpageId, clearWebpageIds } =
   useWebpageStore();
 
-const fetchWebpages = async () => {
-  try {
-    console.log('Fetching webpages...');
-    console.log('Current createdWebpageIds:', createdWebpageIds.value);
-    console.log('Length of createdWebpageIds:', createdWebpageIds.value.length);
+const STALE_TIMEOUT_MS = 10 * 60 * 1000; // 10 minutes
 
+const isStale = (webpage: any) => {
+  if (!webpage.createdAt) return false;
+  return Date.now() - new Date(webpage.createdAt).getTime() > STALE_TIMEOUT_MS;
+};
+
+const isCompleted = (webpage: any) =>
+  webpage.thumbnail || webpage.title || (typeof webpage.status === 'number' && webpage.status > 0 && webpage.status < 400);
+const isError = (webpage: any) =>
+  webpage.error || (typeof webpage.status === 'number' && webpage.status >= 400);
+const isTimeout = (webpage: any) =>
+  !isCompleted(webpage) && !isError(webpage) && isStale(webpage);
+const isProcessing = (webpage: any) =>
+  !isCompleted(webpage) && !isError(webpage) && !isTimeout(webpage);
+
+const completedCount = computed(() => webpages.value.filter(isCompleted).length);
+const errorCount = computed(() => webpages.value.filter(isError).length);
+const processingCount = computed(() => webpages.value.filter(isProcessing).length);
+const timeoutCount = computed(() => webpages.value.filter(isTimeout).length);
+
+const fetchRecentWebpages = async () => {
+  try {
+    const now = new Date();
+    const oneHourAgo = new Date(now.getTime() - 60 * 60 * 1000);
+    const startDate = `${oneHourAgo.getFullYear()}-${String(oneHourAgo.getMonth() + 1).padStart(2, '0')}-${String(oneHourAgo.getDate()).padStart(2, '0')}`;
+    const params = new URLSearchParams({
+      page: '1',
+      limit: '50',
+      startDate,
+    });
+    const response = await fetch(`/api/webpages?${params}`, {
+      headers: { 'Content-Type': 'application/json' },
+    }).then((res) => res.json());
+    const data = response as any;
+    webpages.value = data.docs || data.results || [];
+
+    const allCompleted = webpages.value.every(
+      (webpage) => isCompleted(webpage) || isError(webpage) || isTimeout(webpage),
+    );
+    autoRefreshing.value = !allCompleted;
+
+    if (allCompleted && intervalId) {
+      clearInterval(intervalId);
+      intervalId = undefined;
+    }
+  } catch (err) {
+    console.error('Error fetching recent webpages:', err);
+  }
+};
+
+const fetchSessionWebpages = async () => {
+  try {
     let response;
     if (createdWebpageIds.value.length > 0) {
-      // Fetch specific webpages by IDs
       const idsQuery = createdWebpageIds.value.join(',');
-      console.log('Making API call with IDs:', idsQuery);
-      // 手動でクエリパラメータを構築
       response = await fetch(
         `/api/webpages?ids=${encodeURIComponent(idsQuery)}`,
         {
@@ -251,15 +320,10 @@ const fetchWebpages = async () => {
         },
       ).then((res) => res.json());
     } else {
-      // No webpages created yet
-      console.log('No webpage IDs, returning empty result');
       response = { docs: [] };
     }
-    console.log('Webpages response:', response);
     webpages.value = (response as any).docs || [];
-    console.log('Webpages:', webpages.value);
 
-    // Check if all webpages are completed
     const allCompleted = webpages.value.every(
       (webpage) =>
         webpage.thumbnail ||
@@ -269,15 +333,43 @@ const fetchWebpages = async () => {
     );
     autoRefreshing.value = !allCompleted;
 
-    // Stop auto-refresh if all completed
     if (allCompleted && intervalId) {
-      console.log('All webpages completed, stopping auto-refresh');
       clearInterval(intervalId);
       intervalId = undefined;
     }
   } catch (err) {
-    console.error('Error fetching webpages:', err);
+    console.error('Error fetching session webpages:', err);
   }
+};
+
+const fetchWebpages = async () => {
+  if (activeTab.value === 'recent') {
+    await fetchRecentWebpages();
+  } else {
+    await fetchSessionWebpages();
+  }
+};
+
+const startAutoRefresh = () => {
+  stopAutoRefresh();
+  intervalId = window.setInterval(fetchWebpages, 5000);
+};
+
+const stopAutoRefresh = () => {
+  if (intervalId) {
+    clearInterval(intervalId);
+    intervalId = undefined;
+  }
+};
+
+const switchTab = (tab: 'recent' | 'session') => {
+  if (activeTab.value === tab) return;
+  activeTab.value = tab;
+  webpages.value = [];
+  autoRefreshing.value = true;
+  stopAutoRefresh();
+  fetchWebpages();
+  startAutoRefresh();
 };
 
 const viewWebpage = (webpageId: string) => {
@@ -285,9 +377,9 @@ const viewWebpage = (webpageId: string) => {
 };
 
 const getStatusClass = (webpage: any) => {
-  // If thumbnail or title exists, consider it completed
-  if (webpage.thumbnail || webpage.title) return 'badge-success';
-  if (webpage.status >= 400 || webpage.error) return 'badge-error';
+  if (isError(webpage)) return 'badge-error';
+  if (isTimeout(webpage)) return 'badge-ghost';
+  if (isCompleted(webpage)) return 'badge-success';
   return 'badge-warning text-base-content';
 };
 
@@ -301,9 +393,9 @@ const getHttpStatusClass = (status: number) => {
 };
 
 const getStatusText = (webpage: any) => {
-  // If thumbnail or title exists, consider it completed
-  if (webpage.thumbnail || webpage.title) return 'COMPLETED';
-  if (webpage.status >= 400 || webpage.error) return 'error';
+  if (isError(webpage)) return 'error';
+  if (isTimeout(webpage)) return 'TIMEOUT';
+  if (isCompleted(webpage)) return 'COMPLETED';
   return 'processing';
 };
 
@@ -349,8 +441,7 @@ const clearStore = () => {
 
 onMounted(() => {
   fetchWebpages();
-  // Start auto-refresh interval
-  intervalId = window.setInterval(fetchWebpages, 5000);
+  startAutoRefresh();
 });
 
 // Global error handler
@@ -365,18 +456,16 @@ window.addEventListener('unhandledrejection', (event) => {
 watch(
   createdWebpageIds,
   (newIds) => {
-    if (newIds.length > 0 && !intervalId) {
+    if (activeTab.value === 'session' && newIds.length > 0 && !intervalId) {
       fetchWebpages();
-      intervalId = window.setInterval(fetchWebpages, 5000);
+      startAutoRefresh();
     }
   },
   { deep: true },
 );
 
 onUnmounted(() => {
-  if (intervalId) {
-    clearInterval(intervalId);
-  }
+  stopAutoRefresh();
 });
 </script>
 

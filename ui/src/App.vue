@@ -31,6 +31,9 @@
             >
           </li>
           <li>
+            <RouterLink to="/tasks" active-class="active">Tasks</RouterLink>
+          </li>
+          <li>
             <RouterLink to="/yara-rules" active-class="active">YARA</RouterLink>
           </li>
           <li>

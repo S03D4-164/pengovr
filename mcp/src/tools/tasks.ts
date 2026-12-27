@@ -20,6 +20,8 @@ function validateUrl(url: string): string | undefined {
 const DEFAULT_SCRAPING_OPTIONS = {
   timeout: 60,  // 秒
   delay: 10,    // 秒
+  language: 'ja',
+  maxNetworkCaptures: 100,
 };
 
 /**
