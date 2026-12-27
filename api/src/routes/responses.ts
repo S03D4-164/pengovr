@@ -76,7 +76,7 @@ router.get('/', async (req, res) => {
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limit)
-        .populate(['webpage', 'request']),
+        .populate(['webpage', 'request', 'payload']),
       ResponseModel.countDocuments(query),
     ]);
 
@@ -84,8 +84,17 @@ router.get('/', async (req, res) => {
     const hasNextPage = page < totalPages;
     const hasPrevPage = page > 1;
 
+    // Populate text from Payload.text for responses that don't have direct text
+    const enrichedResponses = responses.map((r) => {
+      const obj = r.toObject() as any;
+      if (!obj.text && obj.payload?.text) {
+        obj.text = obj.payload.text;
+      }
+      return obj;
+    });
+
     res.json({
-      docs: responses,
+      docs: enrichedResponses,
       totalDocs: total,
       limit,
       totalPages,
@@ -127,7 +136,11 @@ router.get('/:id', async (req, res) => {
       console.warn('Failed to populate payload:', e);
     }
 
-    res.json(response);
+    const obj = response.toObject() as any;
+    if (!obj.text && obj.payload?.text) {
+      obj.text = obj.payload.text;
+    }
+    res.json(obj);
   } catch (error) {
     console.error('Error fetching response:', error);
     res.status(500).json({ error: 'Failed to fetch response' });

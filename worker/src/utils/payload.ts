@@ -2,6 +2,16 @@ import crypto from 'crypto';
 import logger from './logger.js';
 import { uploadBuffer } from './s3.js';
 
+function isTextMimeType(mimeType?: string): boolean {
+  if (!mimeType) return false;
+  if (mimeType.startsWith('text/')) return true;
+  if (mimeType.startsWith('application/javascript')) return true;
+  if (mimeType.startsWith('application/json')) return true;
+  if (mimeType.startsWith('application/xml')) return true;
+  if (mimeType.startsWith('application/xhtml')) return true;
+  return false;
+}
+
 async function savePayload(
   responseBuffer: Buffer,
   payloadsCollector?: Array<any>,
@@ -9,6 +19,8 @@ async function savePayload(
     rules: Array<{ id: string; tags: string[]; meta: Record<string, any> }>;
   },
   webpageId?: string,
+  mimeType?: string,
+  textContent?: string,
 ): Promise<string | undefined> {
   try {
     const md5Hash = crypto
@@ -23,6 +35,7 @@ async function savePayload(
     // 10MBを超えるファイルはs3Keyのみ記録（バイナリは保存しない）
     const MAX_PAYLOAD_SIZE = 10 * 1024 * 1024; // 10MB
     const isLargePayload = responseBuffer.length > MAX_PAYLOAD_SIZE;
+    const isText = isTextMimeType(mimeType);
 
     if (payloadsCollector) {
       // Avoid duplicate payloads in memory based on MD5
@@ -37,6 +50,8 @@ async function savePayload(
           s3Key: s3Key,
           size: responseBuffer.length,
           isLargePayload,
+          isTextContent: isText,
+          textContent: isText ? textContent : undefined,
           yara: yaraData,
         });
       } else {
@@ -53,4 +68,4 @@ async function savePayload(
   }
 }
 
-export { savePayload };
+export { savePayload, isTextMimeType };

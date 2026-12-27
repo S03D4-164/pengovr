@@ -210,7 +210,7 @@ async function handleScrapingSave(
 
         if (!savedPayload && p.s3Key) {
           console.log(
-            `[DBSaveWorker] Processing payload for MD5: ${p.md5} (size: ${p.size || 'unknown'} bytes)`,
+            `[DBSaveWorker] Processing payload for MD5: ${p.md5} (size: ${p.size || 'unknown'} bytes, text: ${!!p.isTextContent})`,
           );
 
           // Large payloads (> 10MB) store hash only
@@ -225,9 +225,20 @@ async function handleScrapingSave(
               },
               { upsert: true, returnDocument: 'after' },
             );
+          } else if (p.isTextContent && p.textContent) {
+            // Text content: store text only, skip binary
+            console.log(`[DBSaveWorker] Text payload for MD5: ${p.md5}. Storing text only.`);
+            savedPayload = await PayloadModel.findOneAndUpdate(
+              { md5: p.md5 },
+              {
+                md5: p.md5,
+                text: p.textContent,
+              },
+              { upsert: true, returnDocument: 'after' },
+            );
           } else {
-            // Small payloads (≤ 10MB) download and store
-            console.log(`[DBSaveWorker] Downloading payload for MD5: ${p.md5}`);
+            // Binary payloads: download and store binary
+            console.log(`[DBSaveWorker] Downloading binary payload for MD5: ${p.md5}`);
             const buffer = await downloadBuffer(p.s3Key);
             savedPayload = await PayloadModel.findOneAndUpdate(
               { md5: p.md5 },

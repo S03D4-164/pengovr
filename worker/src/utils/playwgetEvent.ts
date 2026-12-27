@@ -106,11 +106,16 @@ async function pptrEventSet(
     try {
       const buffer: any = await readableToBuffer(read);
       logger.debug(`Downloaded ${buffer.length} bytes of data.`);
+      const suggestedFilename = download.suggestedFilename?.() || '';
+      const downloadMimeType = suggestedFilename.match(/\.(html?|css|js|json|xml|txt|svg)$/i) ? 'text/plain' : undefined;
+      const downloadText = downloadMimeType ? buffer.toString('utf-8') : undefined;
       const payloadId: any = await savePayload(
         buffer,
         payloadsCollector,
         undefined,
         pageId,
+        downloadMimeType,
+        downloadText,
       );
       if (payloadId) {
         logger.debug(`Payload saved with ID: ${payloadId}`);

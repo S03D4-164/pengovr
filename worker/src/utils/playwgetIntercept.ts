@@ -38,11 +38,14 @@ async function saveResponse(
   }
 
   if (responseBuffer) {
+    const mimeType = interceptedResponse.headers?.()?.['content-type'] || undefined;
     payloadId = await savePayload(
       responseBuffer,
       payloadsCollector,
       undefined,
       pageId,
+      mimeType,
+      text,
     );
   }
 

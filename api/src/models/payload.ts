@@ -9,7 +9,10 @@ const payloadSchema = new Schema(
   {
     payload: {
       type: Buffer,
-      required: true,
+      required: false,
+    },
+    text: {
+      type: String,
     },
     md5: {
       type: String,
@@ -35,6 +38,7 @@ const payloadSchema = new Schema(
 type payloadModelType = InferSchemaType<typeof payloadSchema>;
 
 payloadSchema.index({ createdAt: -1 });
+payloadSchema.index({ text: 'text' });
 const PayloadModel = model<payloadModelType>(
   'Payload',
   payloadSchema,
