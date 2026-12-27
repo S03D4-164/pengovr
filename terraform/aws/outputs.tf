@@ -1,3 +1,9 @@
+# AWS リージョン
+output "aws_region" {
+  description = "AWS リージョン"
+  value       = var.aws_region
+}
+
 # S3 バケット名
 output "bucket_name" {
   description = "S3 バケット名"
@@ -8,26 +14,6 @@ output "bucket_name" {
 output "bucket_arn" {
   description = "S3 バケットの ARN"
   value       = aws_s3_bucket.storage.arn
-}
-
-# IAM ユーザー名
-output "s3_user_name" {
-  description = "S3 アクセス用 IAM ユーザー名"
-  value       = aws_iam_user.s3_user.name
-}
-
-# アクセスキー ID
-output "s3_access_key_id" {
-  description = "S3 ユーザーのアクセスキー ID"
-  value       = aws_iam_access_key.s3_user.id
-  sensitive   = true
-}
-
-# シークレットアクセスキー
-output "s3_secret_access_key" {
-  description = "S3 ユーザーのシークレットアクセスキー"
-  value       = aws_iam_access_key.s3_user.secret
-  sensitive   = true
 }
 
 # ECS タスクロール ARN

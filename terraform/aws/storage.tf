@@ -109,6 +109,27 @@ resource "aws_iam_access_key" "s3_user" {
   }
 }
 
+# S3 アクセスキーを SSM Parameter Store に保存
+resource "aws_ssm_parameter" "s3_access_key" {
+  name  = "/pengovr/s3-access-key"
+  type  = "SecureString"
+  value = aws_iam_access_key.s3_user.id
+
+  tags = {
+    Name = "Pengovr S3 Access Key"
+  }
+}
+
+resource "aws_ssm_parameter" "s3_secret_key" {
+  name  = "/pengovr/s3-secret-key"
+  type  = "SecureString"
+  value = aws_iam_access_key.s3_user.secret
+
+  tags = {
+    Name = "Pengovr S3 Secret Key"
+  }
+}
+
 # ECS タスク用ロール
 resource "aws_iam_role" "ecs_task_role" {
   name = "pengovr-worker-task-role"
@@ -131,8 +152,27 @@ resource "aws_iam_role" "ecs_task_role" {
   }
 }
 
-# ECS タスクロールに S3 フルアクセスポリシーをアタッチ
-resource "aws_iam_role_policy_attachment" "ecs_s3_access" {
-  role       = aws_iam_role.ecs_task_role.name
-  policy_arn = "arn:aws:iam::aws:policy/AmazonS3FullAccess"
+# ECS タスクロールに S3 アクセスポリシーをアタッチ（pengovr バケットのみ）
+resource "aws_iam_role_policy" "ecs_s3_access" {
+  name = "pengovr-ecs-task-s3-access"
+  role = aws_iam_role.ecs_task_role.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect = "Allow"
+        Action = [
+          "s3:GetObject",
+          "s3:PutObject",
+          "s3:DeleteObject",
+          "s3:ListBucket"
+        ]
+        Resource = [
+          aws_s3_bucket.storage.arn,
+          "${aws_s3_bucket.storage.arn}/*"
+        ]
+      }
+    ]
+  })
 }

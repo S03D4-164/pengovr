@@ -20,6 +20,12 @@ resource "aws_iam_role" "ec2_cache_role" {
   }
 }
 
+# SSM Session Manager 用ポリシー
+resource "aws_iam_role_policy_attachment" "ec2_ssm" {
+  role       = aws_iam_role.ec2_cache_role.name
+  policy_arn = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
+}
+
 # CloudWatch メトリクス送信権限
 resource "aws_iam_role_policy" "ec2_cloudwatch" {
   name = "pengovr-ec2-cloudwatch-policy"

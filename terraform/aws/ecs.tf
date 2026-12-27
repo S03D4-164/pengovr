@@ -65,7 +65,7 @@ resource "aws_iam_role_policy_attachment" "ecs_task_execution_role_policy" {
   policy_arn = "arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy"
 }
 
-# CloudWatch ロググループへのアクセス権限
+# CloudWatch ロググループへのアクセス権限 + SSM Parameter Store 読み取り権限
 resource "aws_iam_role_policy" "ecs_task_execution_cloudwatch" {
   name = "pengovr-ecs-task-execution-cloudwatch"
   role = aws_iam_role.ecs_task_execution_role.id
@@ -80,6 +80,16 @@ resource "aws_iam_role_policy" "ecs_task_execution_cloudwatch" {
           "logs:PutLogEvents"
         ]
         Resource = "${aws_cloudwatch_log_group.worker.arn}:*"
+      },
+      {
+        Effect = "Allow"
+        Action = [
+          "ssm:GetParameters"
+        ]
+        Resource = [
+          aws_ssm_parameter.s3_access_key.arn,
+          aws_ssm_parameter.s3_secret_key.arn
+        ]
       }
     ]
   })
@@ -130,14 +140,17 @@ resource "aws_ecs_task_definition" "worker" {
         {
           name  = "ENRICHMENT_QUEUE"
           value = "enrichment-tasks"
+        }
+      ]
+
+      secrets = [
+        {
+          name      = "S3_ACCESS_KEY"
+          valueFrom = aws_ssm_parameter.s3_access_key.arn
         },
         {
-          name  = "S3_ACCESS_KEY"
-          value = aws_iam_access_key.s3_user.id
-        },
-        {
-          name  = "S3_SECRET_KEY"
-          value = aws_iam_access_key.s3_user.secret
+          name      = "S3_SECRET_KEY"
+          valueFrom = aws_ssm_parameter.s3_secret_key.arn
         }
       ]
     }
@@ -154,7 +167,18 @@ resource "aws_ecs_service" "worker" {
   cluster         = aws_ecs_cluster.main.id
   task_definition = aws_ecs_task_definition.worker.arn
   desired_count   = 0
-  launch_type     = "FARGATE"
+
+  capacity_provider_strategy {
+    capacity_provider = "FARGATE_SPOT"
+    base              = 1
+    weight            = 1
+  }
+
+  capacity_provider_strategy {
+    capacity_provider = "FARGATE"
+    base              = 0
+    weight            = 0
+  }
 
   network_configuration {
     subnets          = [aws_subnet.public.id]
@@ -183,7 +207,7 @@ resource "aws_ecs_service" "worker" {
 # オートスケーリング対象のリソース登録
 resource "aws_appautoscaling_target" "ecs_target" {
   max_capacity       = 100
-  min_capacity       = 0
+  min_capacity       = 1
   resource_id        = "service/${aws_ecs_cluster.main.name}/${aws_ecs_service.worker.name}"
   scalable_dimension = "ecs:service:DesiredCount"
   service_namespace  = "ecs"
@@ -196,7 +220,7 @@ resource "aws_cloudwatch_metric_alarm" "queue_length_high" {
   evaluation_periods  = 1
   metric_name         = "WaitingJobCount"
   namespace           = "BullMQ/Metrics"
-  period              = 60
+  period              = 10
   statistic           = "Average"
   threshold           = 1
   alarm_description   = "Trigger ECS scale out when queue has jobs"
@@ -216,7 +240,7 @@ resource "aws_cloudwatch_metric_alarm" "queue_length_low" {
   evaluation_periods  = 5
   metric_name         = "WaitingJobCount"
   namespace           = "BullMQ/Metrics"
-  period              = 60
+  period              = 10
   statistic           = "Average"
   threshold           = 1
   alarm_description   = "Trigger ECS scale in when queue is empty"
@@ -244,7 +268,7 @@ resource "aws_appautoscaling_policy" "ecs_policy_scale_out" {
 
     step_adjustment {
       metric_interval_upper_bound = 5
-      scaling_adjustment          = 2
+      scaling_adjustment          = 1
     }
 
     step_adjustment {
@@ -256,7 +280,7 @@ resource "aws_appautoscaling_policy" "ecs_policy_scale_out" {
     step_adjustment {
       metric_interval_lower_bound = 10
       metric_interval_upper_bound = 30
-      scaling_adjustment          = 15
+      scaling_adjustment          = 10
     }
 
     step_adjustment {
