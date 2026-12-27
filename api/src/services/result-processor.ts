@@ -297,6 +297,41 @@ export function initResultListeners(
         }
       }
 
+      // Wait for db-save-queue to finish processing enrichment results
+      // before deleting S3 files
+      if (dbSaveQueue) {
+        const WAIT_MAX_MS = 60000;
+        const WAIT_INTERVAL_MS = 2000;
+        const waited = { ms: 0 };
+        const enrichmentJobIds = ['dns', 'wappalyzer', 'yara'].map(
+          (name) => `enrichment-${name}-${webpageId}`,
+        );
+
+        while (waited.ms < WAIT_MAX_MS) {
+          const pendingJobs = await Promise.all(
+            enrichmentJobIds.map(async (jid) => {
+              const j = await dbSaveQueue.getJob(jid);
+              if (!j) return false;
+              const state = await j.getState();
+              return state === 'waiting' || state === 'active' || state === 'delayed';
+            }),
+          );
+          if (!pendingJobs.some(Boolean)) break;
+          await new Promise((r) => setTimeout(r, WAIT_INTERVAL_MS));
+          waited.ms += WAIT_INTERVAL_MS;
+        }
+
+        if (waited.ms >= WAIT_MAX_MS) {
+          console.warn(
+            `[ResultProcessor] Timed out waiting for db-save jobs for ${webpageId}. Proceeding with cleanup.`,
+          );
+        } else if (waited.ms > 0) {
+          console.log(
+            `[ResultProcessor] Waited ${waited.ms}ms for db-save jobs to complete for ${webpageId}.`,
+          );
+        }
+      }
+
       if (!keeps3) {
         console.log(
           `[ResultProcessor] All enrichment sub-tasks completed. Cleaning up entire webpage directory for ${webpageId}...`,

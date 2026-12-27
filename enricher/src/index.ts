@@ -107,18 +107,33 @@ class EnrichmentWorker {
     return `${config.s3.bucket}/${key}`;
   }
 
-  // SeaweedFSからのダウンロードと解凍
-  private async downloadFromS3(key: string): Promise<any> {
-    const command = new GetObjectCommand({
-      Bucket: config.s3.bucket,
-      Key: key,
-    });
-    const response = await this.s3Client.send(command);
-    const body = await response.Body?.transformToByteArray();
-    if (!body) return null;
-    const buffer = Buffer.from(body);
-    const decompressed = key.endsWith('.gz') ? zlib.gunzipSync(buffer) : buffer;
-    return JSON.parse(decompressed.toString());
+  // SeaweedFSからのダウンロードと解凍（リトライ付き）
+  private async downloadFromS3(key: string, retries = 3, delayMs = 2000): Promise<any> {
+    for (let attempt = 1; attempt <= retries; attempt++) {
+      try {
+        const command = new GetObjectCommand({
+          Bucket: config.s3.bucket,
+          Key: key,
+        });
+        const response = await this.s3Client.send(command);
+        const body = await response.Body?.transformToByteArray();
+        if (!body) return null;
+        const buffer = Buffer.from(body);
+        const decompressed = key.endsWith('.gz') ? zlib.gunzipSync(buffer) : buffer;
+        return JSON.parse(decompressed.toString());
+      } catch (err: any) {
+        if (err.name === 'NoSuchKey' && attempt < retries) {
+          console.warn(
+            `[S3] Key not found: ${key} (attempt ${attempt}/${retries}). Retrying in ${delayMs}ms...`,
+          );
+          await new Promise((r) => setTimeout(r, delayMs));
+          delayMs *= 2;
+        } else {
+          throw err;
+        }
+      }
+    }
+    return null;
   }
 
   async start() {
