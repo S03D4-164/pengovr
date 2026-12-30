@@ -95,13 +95,19 @@
               >
             </div>
             <div v-if="webpage.remoteAddress?.ip" class="text-base mt-1">
-              IP: {{ webpage.remoteAddress.ip }}
-              <span
-                v-if="webpage.remoteAddress.geoip?.[0]?.country"
-                class="opacity-70"
+              <button
+                type="button"
+                @click.stop="$emit('add-ip-filter', webpage.remoteAddress.ip)"
+                class="link link-primary text-sm hover:underline"
               >
-                ({{ webpage.remoteAddress.geoip[0].country }})
-              </span>
+                IP: {{ webpage.remoteAddress.ip }}
+                <span
+                  v-if="webpage.remoteAddress.geoip?.[0]?.country"
+                  class="opacity-70"
+                >
+                  ({{ webpage.remoteAddress.geoip[0].country }})
+                </span>
+              </button>
             </div>
             <div v-if="webpage.securityDetails" class="text-sm opacity-70 mt-1">
               🔒 {{ webpage.securityDetails.issuer }} ({{
@@ -152,7 +158,7 @@ defineProps<{
   webpages: any[];
 }>();
 
-defineEmits(['show-screenshot']);
+defineEmits(['show-screenshot', 'add-ip-filter']);
 
 const getStatusClass = (status: number) => {
   const base = 'badge badge-md font-bold ';

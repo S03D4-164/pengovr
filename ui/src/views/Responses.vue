@@ -40,9 +40,9 @@
               ><span class="label-text text-sm">IP</span></label
             >
             <input
-              v-model="ipRegex"
+              v-model="ipFilterInput"
               @keyup.enter="handleSearch"
-              placeholder="Filter IP regex  ..."
+              placeholder="Filter by IP (comma-separated)..."
               class="input input-bordered input-sm w-50"
             />
           </div>
@@ -94,7 +94,7 @@
               endDate ||
               urlRegex ||
               textRegex ||
-              ipRegex ||
+              ipFilterInput ||
               yaraRegex
             "
             class="btn btn-ghost btn-sm"
@@ -187,11 +187,19 @@
                   <span class="opacity-50">|</span>
                   <span>{{ response.text?.length || 0 }} bytes</span>
                   <span class="opacity-50">|</span>
-                  <span>
-                    {{ response.remoteAddress?.ip || '-' }}
+                  <button
+                    v-if="response.remoteAddress?.ip"
+                    type="button"
+                    @click.stop="addIpFilter(response.remoteAddress.ip)"
+                    class="link link-primary text-sm hover:underline"
+                  >
+                    {{ response.remoteAddress.ip }}
                     <span v-if="response.remoteAddress?.geoip?.length">
                       ({{ response.remoteAddress.geoip[0]?.country || '' }})
                     </span>
+                  </button>
+                  <span v-else>
+                    -
                   </span>
                 </div>
                 <div
@@ -270,11 +278,12 @@ export default {
       endDate: '',
       urlRegex: '',
       textRegex: '',
-      ipRegex: '',
+      ipFilterInput: '',
       yaraRegex: '',
       payloadId: '',
       yaraRuleId: '',
       filterMessage: '',
+      ipFilters: [],
     };
   },
   computed: {
@@ -304,6 +313,14 @@ export default {
     displayUrl,
     async fetchResponses() {
       try {
+        // IPフィルタがある場合は、ipRegexに追加
+        let ipRegexParam = this.ipRegex;
+        if (this.ipFilters.length > 0) {
+          // 複数のIPを正規表現で結合
+          const ipPattern = this.ipFilters.map(ip => ip.replace(/\./g, '\\.')).join('|');
+          ipRegexParam = ipPattern;
+        }
+
         const args = [
           this.currentPage,
           this.limit,
@@ -312,7 +329,7 @@ export default {
           this.endDate,
           this.urlRegex,
           this.textRegex,
-          this.ipRegex,
+          ipRegexParam,
           this.yaraRegex,
           this.payloadId, // Add payloadId parameter
           this.yaraRuleId, // Add yaraRuleId parameter
@@ -330,6 +347,16 @@ export default {
     async downloadCsv() {
       this.isDownloading = true;
       try {
+        // ipFilterInputから正規表現を生成
+        let ipRegexParam = '';
+        if (this.ipFilterInput.trim()) {
+          const ips = this.ipFilterInput
+            .split(',')
+            .map(ip => ip.trim())
+            .filter(ip => ip.length > 0);
+          ipRegexParam = ips.map(ip => ip.replace(/\./g, '\\.')).join('|');
+        }
+
         // 現在の検索フィルタを使用して一括取得 (最大1000件)
         const response = await responseApi.getResponses(
           1,
@@ -339,7 +366,7 @@ export default {
           this.endDate,
           this.urlRegex,
           this.textRegex,
-          this.ipRegex,
+          ipRegexParam,
           this.yaraRegex,
           this.payloadId, // Add payloadId parameter
           this.yaraRuleId, // Add yaraRuleId parameter
@@ -416,6 +443,11 @@ export default {
       });
     },
     handleSearch() {
+      // ipFilterInputをカンマ区切りで分解してipFiltersに変換
+      this.ipFilters = this.ipFilterInput
+        .split(',')
+        .map(ip => ip.trim())
+        .filter(ip => ip.length > 0);
       this.currentPage = 1;
       this.fetchResponses();
     },
@@ -424,8 +456,9 @@ export default {
       this.endDate = '';
       this.urlRegex = '';
       this.textRegex = '';
-      this.ipRegex = '';
+      this.ipFilterInput = '';
       this.yaraRegex = '';
+      this.ipFilters = [];
       this.currentPage = 1;
       this.fetchResponses();
     },
@@ -438,6 +471,20 @@ export default {
       if (status >= 400 && status < 500) return base + 'badge-error text-white';
       if (status >= 500) return base + 'badge-error text-white';
       return base + 'badge-ghost';
+    },
+    addIpFilter(ip) {
+      if (!this.ipFilterInput) {
+        this.ipFilterInput = ip;
+      } else if (!this.ipFilterInput.split(',').map(x => x.trim()).includes(ip)) {
+        this.ipFilterInput += ', ' + ip;
+      }
+      this.handleSearch();
+    },
+    removeIpFilter(ip) {
+      this.ipFilters = this.ipFilters.filter(item => item !== ip);
+      this.ipFilterInput = this.ipFilters.join(', ');
+      this.currentPage = 1;
+      this.fetchResponses();
     },
     scrollToSection,
   },

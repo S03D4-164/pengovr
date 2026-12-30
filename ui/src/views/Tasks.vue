@@ -1,56 +1,56 @@
 <template>
   <div class="container mx-auto max-w-[1280px] p-4">
-    <h1 class="text-3xl font-bold mb-6">Webpage Processing</h1>
-
-    <!-- Header Section -->
+    <!-- Header Section - Compact Layout -->
     <div
-      class="flex items-center justify-between mb-6 bg-base-100 p-4 rounded-box shadow-sm border border-base-200"
+      class="flex items-center justify-between mb-4 bg-base-100 p-3 rounded-box shadow-sm border border-base-200 gap-4 flex-wrap"
     >
-      <div class="flex items-center gap-4">
-        <span class="text-base-content/70 font-medium"
-          >Total: <span class="badge badge-ghost">{{ webpages.length }}</span></span
+      <h1 class="text-2xl font-bold">Webpage Processing</h1>
+      
+      <div class="flex items-center gap-2 flex-wrap">
+        <span class="text-sm text-base-content/70 font-medium"
+          >Total: <span class="badge badge-ghost badge-sm">{{ webpages.length }}</span></span
         >
         <span class="text-sm opacity-30">|</span>
-        <span class="text-base-content/70 font-medium"
-          >Processing: <span class="badge badge-warning">{{ processingCount }}</span></span
+        <span class="text-sm text-base-content/70 font-medium"
+          >Processing: <span class="badge badge-warning badge-sm">{{ processingCount }}</span></span
         >
         <span class="text-sm opacity-30">|</span>
-        <span class="text-base-content/70 font-medium"
-          >Completed: <span class="badge badge-success">{{ completedCount }}</span></span
+        <span class="text-sm text-base-content/70 font-medium"
+          >Completed: <span class="badge badge-success badge-sm">{{ completedCount }}</span></span
         >
         <span class="text-sm opacity-30">|</span>
-        <span class="text-base-content/70 font-medium"
-          >Error: <span class="badge badge-error">{{ errorCount }}</span></span
+        <span class="text-sm text-base-content/70 font-medium"
+          >Error: <span class="badge badge-error badge-sm">{{ errorCount }}</span></span
         >
         <template v-if="timeoutCount > 0">
           <span class="text-sm opacity-30">|</span>
-          <span class="text-base-content/70 font-medium"
-            >Timeout: <span class="badge badge-ghost">{{ timeoutCount }}</span></span
+          <span class="text-sm text-base-content/70 font-medium"
+            >Timeout: <span class="badge badge-ghost badge-sm">{{ timeoutCount }}</span></span
           >
         </template>
-        <div class="flex items-center gap-2">
-          <span
-            v-if="autoRefreshing"
-            class="badge badge-info badge-outline gap-2 py-3 px-3"
-          >
-            <span class="loading loading-spinner loading-sm"></span>
-            Auto-refreshing
-          </span>
-          <span
-            v-else
-            class="badge badge-success badge-outline gap-2 py-3 px-3"
-          >
-            <span class="text-sm font-bold">✓</span>
-            Completed
-          </span>
-        </div>
       </div>
-    </div>
 
-    <!-- Tabs -->
-    <div class="tabs tabs-bordered mb-4">
-      <a class="tab" :class="{ 'tab-active': activeTab === 'recent' }" @click="switchTab('recent')">Recent</a>
-      <a class="tab" :class="{ 'tab-active': activeTab === 'session' }" @click="switchTab('session')">Session</a>
+      <div class="flex items-center gap-2">
+        <span
+          v-if="autoRefreshing"
+          class="badge badge-info badge-outline gap-1 py-2 px-2 text-xs"
+        >
+          <span class="loading loading-spinner loading-xs"></span>
+          Auto-refreshing
+        </span>
+        <span
+          v-else
+          class="badge badge-success badge-outline gap-1 py-2 px-2 text-xs"
+        >
+          <span class="text-xs font-bold">✓</span>
+          Completed
+        </span>
+      </div>
+
+      <div class="tabs tabs-bordered tabs-sm">
+        <a class="tab" :class="{ 'tab-active': activeTab === 'recent' }" @click="switchTab('recent')">Recent</a>
+        <a class="tab" :class="{ 'tab-active': activeTab === 'session' }" @click="switchTab('session')">Session</a>
+      </div>
     </div>
 
     <!-- Table Container -->
@@ -276,16 +276,26 @@ const errorCount = computed(() => webpages.value.filter(isError).length);
 const processingCount = computed(() => webpages.value.filter(isProcessing).length);
 const timeoutCount = computed(() => webpages.value.filter(isTimeout).length);
 
+const getStartDateFromPeriod = (): Date => {
+  const now = new Date();
+  return new Date(now.getTime() - 60 * 60 * 1000); // Always 1 hour
+};
+
+const formatDateString = (date: Date): string => {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+};
+
 const fetchRecentWebpages = async () => {
   try {
-    const now = new Date();
-    const oneHourAgo = new Date(now.getTime() - 60 * 60 * 1000);
-    const startDate = `${oneHourAgo.getFullYear()}-${String(oneHourAgo.getMonth() + 1).padStart(2, '0')}-${String(oneHourAgo.getDate()).padStart(2, '0')}`;
+    const startDate = getStartDateFromPeriod();
+    const startDateStr = formatDateString(startDate);
+    
     const params = new URLSearchParams({
       page: '1',
       limit: '50',
-      startDate,
+      startDate: startDateStr,
     });
+    
     const response = await fetch(`/api/webpages?${params}`, {
       headers: { 'Content-Type': 'application/json' },
     }).then((res) => res.json());
@@ -440,6 +450,12 @@ const clearStore = () => {
 };
 
 onMounted(() => {
+  // Check if we should open the Session tab
+  const route = useRouter().currentRoute.value;
+  if (route.query.tab === 'session') {
+    activeTab.value = 'session';
+  }
+  
   fetchWebpages();
   startAutoRefresh();
 });

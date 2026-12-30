@@ -20,10 +20,17 @@
             class="input input-bordered input-sm flex-1"
           />
           <input
+            v-model="ipFilterInput"
+            @keyup.enter="handleSearch"
+            placeholder="Filter by IP (comma-separated)..."
+            class="input input-bordered input-sm w-52"
+          />
+          <input
             v-model="startDate"
             type="date"
             class="input input-bordered input-sm w-36"
           />
+          <span class="text-lg font-semibold">-</span>
           <input
             v-model="endDate"
             type="date"
@@ -34,7 +41,7 @@
           </button>
           <button
             @click="clearSearch"
-            v-if="searchQuery || startDate || endDate"
+            v-if="searchQuery || startDate || endDate || ipFilterInput"
             class="btn btn-ghost btn-sm"
           >
             Clear
@@ -95,6 +102,7 @@
       <WebpageTable
         :webpages="data.docs"
         @show-screenshot="showFullScreenshot"
+        @add-ip-filter="addIpFilter"
       />
     </div>
 
@@ -139,6 +147,8 @@ export default {
       searchQuery: '',
       startDate: '',
       endDate: '',
+      ipFilters: [],
+      ipFilterInput: '',
       showModal: false,
       modalScreenshotId: null,
       modalWebpage: null,
@@ -194,6 +204,7 @@ export default {
           this.endDate,
           this.payloadId, // Add payloadId parameter
           this.yaraRuleId, // Add yaraRuleId parameter
+          this.ipFilters, // Add ipFilters parameter
         );
         this.data = response;
       } catch (error) {
@@ -211,6 +222,11 @@ export default {
       this.fetchWebpages();
     },
     handleSearch() {
+      // ipFilterInputをカンマ区切りで分解してipFiltersに変換
+      this.ipFilters = this.ipFilterInput
+        .split(',')
+        .map(ip => ip.trim())
+        .filter(ip => ip.length > 0);
       this.currentPage = 1;
       this.fetchWebpages();
     },
@@ -218,6 +234,8 @@ export default {
       this.searchQuery = '';
       this.startDate = '';
       this.endDate = '';
+      this.ipFilterInput = '';
+      this.ipFilters = [];
       this.currentPage = 1;
       this.fetchWebpages();
     },
@@ -252,6 +270,20 @@ export default {
     closeModal() {
       this.showModal = false;
       this.modalScreenshotId = null;
+    },
+    addIpFilter(ip) {
+      if (!this.ipFilterInput) {
+        this.ipFilterInput = ip;
+      } else if (!this.ipFilterInput.split(',').map(x => x.trim()).includes(ip)) {
+        this.ipFilterInput += ', ' + ip;
+      }
+      this.handleSearch();
+    },
+    removeIpFilter(ip) {
+      this.ipFilters = this.ipFilters.filter(item => item !== ip);
+      this.ipFilterInput = this.ipFilters.join(', ');
+      this.currentPage = 1;
+      this.fetchWebpages();
     },
     scrollToSection,
   },

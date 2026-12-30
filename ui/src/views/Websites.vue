@@ -54,6 +54,7 @@
             type="date"
             class="input input-bordered input-sm w-36"
           />
+          <span class="text-lg font-semibold">-</span>
           <input
             v-model="endDate"
             type="date"
@@ -204,14 +205,15 @@
                   v-if="website.tag && website.tag.length > 0"
                   class="flex flex-wrap gap-1 mt-1"
                 >
-                  <span
+                  <button
                     v-for="(t, idx) in website.tag"
                     :key="idx"
-                    class="badge badge-warning badge-outline badge-sm font-semibold"
+                    @click="addTagFilter(t.key, t.value)"
+                    class="badge badge-warning badge-outline badge-sm font-semibold hover:badge-warning cursor-pointer transition-all"
                     :title="t.key + ': ' + t.value"
                   >
                     {{ t.key }}:{{ t.value }}
-                  </span>
+                  </button>
                 </div>
               </div>
             </td>
@@ -310,7 +312,7 @@
 
             <td class="text-center">
               <div
-                v-if="website.last?.thumbnail"
+                v-if="website.last?.thumbnail && !hasRestrictedTag(website)"
                 @click="openScreenshotsModal(website.last)"
                 class="cursor-pointer block"
               >
@@ -319,6 +321,9 @@
                   class="max-w-full max-h-32 rounded border border-base-300 shadow-sm mx-auto"
                   alt="Thumbnail"
                 />
+              </div>
+              <div v-else-if="hasRestrictedTag(website)" class="text-sm opacity-30 italic text-center">
+                Image hidden
               </div>
               <div v-else class="text-sm opacity-30 italic">No image</div>
             </td>
@@ -402,6 +407,7 @@ export default {
           startDate: this.startDate,
           endDate: this.endDate,
           onlyTracking: this.onlyTracking,
+          ipFilters: this.ipFilters,
         });
         const response = await websiteApi.getWebsites(
           this.currentPage,
@@ -461,6 +467,26 @@ export default {
       if (status >= 500) return base + 'badge-error text-white';
       return base + 'badge-ghost';
     },
+    addIpFilter(ip) {
+      if (!this.ipFilters.includes(ip)) {
+        this.ipFilters.push(ip);
+        this.currentPage = 1;
+        this.fetchWebsites();
+      }
+    },
+    removeIpFilter(ip) {
+      this.ipFilters = this.ipFilters.filter(item => item !== ip);
+      this.currentPage = 1;
+      this.fetchWebsites();
+    },
+    addTagFilter(key, value) {
+      const tagStr = `${key}:${value}`;
+      if (!this.tagQuery.includes(tagStr)) {
+        this.tagQuery = this.tagQuery ? `${this.tagQuery},${tagStr}` : tagStr;
+        this.currentPage = 1;
+        this.fetchWebsites();
+      }
+    },
     getThumbnailUrl(thumbnail) {
       return formatImageUrl(thumbnail);
     },
@@ -483,6 +509,16 @@ export default {
       this.modalScreenshotId = screenshotId;
       this.modalWebpage = null;
       this.showModal = true;
+    },
+    hasRestrictedTag(website) {
+      // key が "masked" のタグが存在するかチェック
+      if (!website.tag || website.tag.length === 0) {
+        return false;
+      }
+      
+      return website.tag.some(t => 
+        t.key?.toLowerCase() === 'masked'
+      );
     },
     scrollToSection,
   },

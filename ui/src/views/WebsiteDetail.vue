@@ -52,18 +52,57 @@
               >
             </td>
           </tr>
-          <tr v-if="website.tag && website.tag.length > 0">
+          <tr>
             <th class="opacity-60">Tags</th>
             <td>
-              <div class="flex flex-wrap gap-1">
-                <span
-                  v-for="(t, idx) in website.tag"
-                  :key="idx"
-                  class="badge badge-warning badge-outline badge-md font-semibold"
-                  :title="t.key + ': ' + t.value"
-                >
-                  {{ t.key }}:{{ t.value }}
-                </span>
+              <div class="flex flex-col gap-3">
+                <div v-if="website.tag && website.tag.length > 0" class="flex flex-wrap gap-1">
+                  <span
+                    v-for="(t, idx) in website.tag"
+                    :key="idx"
+                    class="badge badge-warning badge-outline badge-md font-semibold gap-1"
+                    :title="t.key + ': ' + t.value"
+                  >
+                    {{ t.key }}:{{ t.value }}
+                    <button
+                      @click="removeTag(idx)"
+                      class="btn btn-ghost btn-xs p-0 h-4 w-4"
+                    >
+                      ✕
+                    </button>
+                  </span>
+                </div>
+                <div v-if="!showTagForm" class="flex gap-2">
+                  <button @click="showTagForm = true" class="btn btn-sm btn-outline">
+                    + Add Tag
+                  </button>
+                </div>
+                <div v-else class="flex gap-2 items-end flex-wrap">
+                  <input
+                    v-model="newTag.key"
+                    placeholder="Key (e.g. category)"
+                    class="input input-bordered input-sm flex-1 min-w-[150px]"
+                  />
+                  <input
+                    v-model="newTag.value"
+                    placeholder="Value (e.g. phishing)"
+                    class="input input-bordered input-sm flex-1 min-w-[150px]"
+                  />
+                  <button
+                    @click="addTag"
+                    :disabled="!newTag.key || !newTag.value || tagSaving"
+                    class="btn btn-sm btn-primary"
+                  >
+                    <span v-if="tagSaving" class="loading loading-spinner loading-sm"></span>
+                    {{ tagSaving ? 'Saving...' : 'Add' }}
+                  </button>
+                  <button
+                    @click="cancelAddTag"
+                    class="btn btn-sm btn-ghost"
+                  >
+                    Cancel
+                  </button>
+                </div>
               </div>
             </td>
           </tr>
@@ -327,6 +366,12 @@ export default {
       gsbSuccessV5: false,
       gsbTaskIdV5: '',
       gsbPollingIntervalV5: null,
+      showTagForm: false,
+      newTag: {
+        key: '',
+        value: '',
+      },
+      tagSaving: false,
     };
   },
   computed: {
@@ -638,6 +683,86 @@ export default {
           this.gsbMessageV5 = 'Polling timeout - check result manually';
         }
       }, 300000);
+    },
+    async addTag() {
+      if (!this.newTag.key || !this.newTag.value) {
+        alert('Both key and value are required');
+        return;
+      }
+
+      this.tagSaving = true;
+      try {
+        // Initialize tag array if it doesn't exist
+        const currentTags = this.website.tag || [];
+        
+        // Add new tag
+        const updatedTags = [
+          ...currentTags,
+          {
+            key: this.newTag.key,
+            value: this.newTag.value,
+          },
+        ];
+
+        // Send update to API
+        const response = await fetch(`/api/websites/${this.website._id}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            tag: updatedTags,
+          }),
+        });
+
+        if (response.ok) {
+          const updatedWebsite = await response.json();
+          this.website.tag = updatedWebsite.tag;
+          this.newTag = { key: '', value: '' };
+          this.showTagForm = false;
+          console.log('Tag added successfully');
+        } else {
+          alert('Failed to add tag');
+        }
+      } catch (error) {
+        console.error('Error adding tag:', error);
+        alert('Error adding tag');
+      } finally {
+        this.tagSaving = false;
+      }
+    },
+    async removeTag(index) {
+      if (!confirm('Remove this tag?')) {
+        return;
+      }
+
+      this.tagSaving = true;
+      try {
+        const updatedTags = this.website.tag.filter((_, idx) => idx !== index);
+
+        const response = await fetch(`/api/websites/${this.website._id}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            tag: updatedTags,
+          }),
+        });
+
+        if (response.ok) {
+          const updatedWebsite = await response.json();
+          this.website.tag = updatedWebsite.tag;
+          console.log('Tag removed successfully');
+        } else {
+          alert('Failed to remove tag');
+        }
+      } catch (error) {
+        console.error('Error removing tag:', error);
+        alert('Error removing tag');
+      } finally {
+        this.tagSaving = false;
+      }
+    },
+    cancelAddTag() {
+      this.showTagForm = false;
+      this.newTag = { key: '', value: '' };
     },
   },
 };
