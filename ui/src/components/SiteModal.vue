@@ -114,6 +114,7 @@
 
 <script>
 import ScrapingOptionsForm from './ScrapingOptionsForm.vue';
+import { getDefaultScrapingOptions } from '../config/scrapingOptions';
 
 export default {
   name: 'SiteModal',
@@ -141,17 +142,9 @@ export default {
       saving: false,
       internalCounter: 0,
       internalPeriod: 0,
-      scrapingOptions: {
-        userAgent: '',
-        language: 'ja',
-        referrer: '',
-        proxy: '',
-        timeout: 60,
-        delay: 10,
-        disableScript: false,
-        actions: '',
-        extraHeaders: '',
-      },
+      // getDefaultScrapingOptions() ヘルパーでデフォルト値を取得
+      // 新しいオプションを追加する場合は scrapingOptions.ts のみ編集すればOK
+      scrapingOptions: getDefaultScrapingOptions(),
     };
   },
   watch: {

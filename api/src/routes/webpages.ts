@@ -90,6 +90,15 @@ router.get('/', async (req, res) => {
         query['yara.rules.id'] = { $regex: yaraRuleId, $options: 'i' };
       }
 
+      // IP フィルタ: 複数IP対応（カンマ区切り）
+      const ipParam = (req.query.ip as string) || '';
+      if (ipParam) {
+        const ipList = ipParam.split(',').map(ip => ip.trim()).filter(ip => ip);
+        if (ipList.length > 0) {
+          query['remoteAddress.ip'] = { $in: ipList };
+        }
+      }
+
       console.log(
         `[${timestamp}] WEBPAGES_FILTER_GENERAL - Final Mongo Query:`,
         JSON.stringify(query),

@@ -151,4 +151,37 @@ export const SCRAPING_OPTIONS: OptionDefinition[] = [
     type: 'checkbox',
     default: false,
   },
+  // Save Media Files
+  {
+    key: 'saveMedia',
+    label: 'Save Media Files',
+    type: 'checkbox',
+    default: false,
+  },
 ];
+
+/**
+ * デフォルトのスクレイピングオプションオブジェクトを生成
+ * 新しいオプションを追加した場合、このファイルのみ編集すればOK
+ * @param userAgentOverride - userAgent の初期値を上書き（オプション）
+ * @returns デフォルト値を持つスクレイピングオプションオブジェクト
+ */
+export function getDefaultScrapingOptions(userAgentOverride?: string): Record<string, any> {
+  const defaults: Record<string, any> = {};
+  
+  for (const option of SCRAPING_OPTIONS) {
+    // divider は除外
+    if (option.type === 'divider') {
+      continue;
+    }
+    
+    // userAgent は override があれば使用、なければ default
+    if (option.key === 'userAgent') {
+      defaults[option.key] = userAgentOverride || option.default || '';
+    } else {
+      defaults[option.key] = option.default !== undefined ? option.default : '';
+    }
+  }
+  
+  return defaults;
+}

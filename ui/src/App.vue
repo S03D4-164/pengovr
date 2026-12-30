@@ -205,7 +205,7 @@ const handleModalSubmit = async (payload: {
         'Final webpage store:',
         useWebpageStore().createdWebpageIds.value,
       );
-      await router.push('/tasks');
+      await router.push('/tasks?tab=session');
       console.log('Navigation completed');
     } else {
       const details = lastError?.response?.data?.details;

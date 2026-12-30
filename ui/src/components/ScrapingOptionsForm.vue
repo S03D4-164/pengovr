@@ -1,10 +1,10 @@
 <template>
+  <!-- Non-numeric fields (2 columns) -->
   <div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-2">
-    <!-- Dynamically generated form fields -->
-    <template v-for="optionDef in visibleOptions" :key="optionDef.key">
-      <!-- Text/Number inputs -->
-      <template v-if="optionDef.type === 'text' || optionDef.type === 'number'">
-        <label class="inline-label" v-if="optionDef.type === 'text'">
+    <template v-for="optionDef in textAndOtherOptions" :key="optionDef.key">
+      <!-- Text inputs -->
+      <template v-if="optionDef.type === 'text'">
+        <label class="inline-label">
           <span class="label-text">{{ optionDef.label }}</span>
           <input
             :value="options[optionDef.key]"
@@ -12,18 +12,6 @@
             :type="optionDef.type"
             :placeholder="optionDef.placeholder"
             class="input input-bordered w-full"
-          />
-        </label>
-        <label class="inline-label" v-else-if="optionDef.type === 'number'">
-          <span class="label-text">{{ optionDef.label }}</span>
-          <input
-            :value="options[optionDef.key]"
-            @input="options[optionDef.key] = Number($event.target.value)"
-            type="number"
-            :min="optionDef.min"
-            :max="optionDef.max"
-            :step="optionDef.step"
-            class="input input-bordered"
           />
         </label>
       </template>
@@ -62,21 +50,6 @@
         </label>
       </template>
 
-      <!-- Checkbox inputs -->
-      <template v-else-if="optionDef.type === 'checkbox'">
-        <div class="form-control">
-          <label class="label cursor-pointer justify-start gap-2 p-1">
-            <input
-              type="checkbox"
-              :checked="options[optionDef.key]"
-              @change="options[optionDef.key] = $event.target.checked"
-              class="checkbox checkbox-primary checkbox-sm"
-            />
-            <span class="label-text font-bold mr-3">{{ optionDef.label }}</span>
-          </label>
-        </div>
-      </template>
-
       <!-- Divider -->
       <template v-else-if="optionDef.type === 'divider'">
         <div class="col-span-1 md:col-span-2">
@@ -86,8 +59,26 @@
     </template>
   </div>
 
+  <!-- Number fields (3 columns) -->
+  <div v-if="numberOptions.length > 0" class="grid grid-cols-1 md:grid-cols-3 gap-x-8 gap-y-2 mt-4">
+    <template v-for="optionDef in numberOptions" :key="optionDef.key">
+      <label class="inline-label">
+        <span class="label-text">{{ optionDef.label }}</span>
+        <input
+          :value="options[optionDef.key]"
+          @input="options[optionDef.key] = Number($event.target.value)"
+          type="number"
+          :min="optionDef.min"
+          :max="optionDef.max"
+          :step="optionDef.step"
+          class="input input-bordered"
+        />
+      </label>
+    </template>
+  </div>
+
   <!-- Checkboxes row (3 columns) -->
-  <div class="grid grid-cols-1 md:grid-cols-3 gap-x-8 gap-y-2 mt-4">
+  <div v-if="checkboxOptions.length > 0" class="grid grid-cols-1 md:grid-cols-3 gap-x-8 gap-y-2 mt-4">
     <template v-for="optionDef in checkboxOptions" :key="optionDef.key">
       <div class="form-control">
         <label class="label cursor-pointer justify-start gap-2 p-1">
@@ -122,8 +113,12 @@ const options = ref({ ...props.modelValue });
 const scrapingOptionsConfig = ref<OptionDefinition[]>([...SCRAPING_OPTIONS]);
 
 // Visible options (split into grid columns)
-const visibleOptions = computed(() =>
-  scrapingOptionsConfig.value.filter((opt) => opt.type !== 'checkbox'),
+const textAndOtherOptions = computed(() =>
+  scrapingOptionsConfig.value.filter((opt) => opt.type !== 'checkbox' && opt.type !== 'number'),
+);
+
+const numberOptions = computed(() =>
+  scrapingOptionsConfig.value.filter((opt) => opt.type === 'number'),
 );
 
 const checkboxOptions = computed(() =>

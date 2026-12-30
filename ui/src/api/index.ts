@@ -38,9 +38,19 @@ class ApiClient {
   }
 
   async get<T>(endpoint: string, params?: Record<string, any>): Promise<T> {
-    const url = params
-      ? `${endpoint}?${new URLSearchParams(params)}`
-      : endpoint;
+    let url = endpoint;
+    if (params) {
+      const searchParams = new URLSearchParams();
+      for (const [key, value] of Object.entries(params)) {
+        // Skip empty values and undefined to keep query strings clean
+        // Effect: Reduces query string size and improves readability
+        if (value === '' || value === undefined) continue;
+        // Handle arrays by joining with comma (already done in callers)
+        searchParams.append(key, String(value));
+      }
+      const queryString = searchParams.toString();
+      url = queryString ? `${endpoint}?${queryString}` : endpoint;
+    }
     return this.request<T>(url);
   }
 
@@ -137,6 +147,7 @@ export const webpageApi = {
     endDate = '',
     payloadId = '',
     yaraRuleId = '',
+    ipFilters: string[] = [],
   ) =>
     api.get('/webpages', {
       page: page.toString(),
@@ -146,6 +157,7 @@ export const webpageApi = {
       endDate,
       payloadId,
       yaraRuleId,
+      ...(ipFilters.length > 0 && { ip: ipFilters.join(',') }),
     }),
   getWebpage: (id: string) => api.get(`/webpages/${id}`),
   getWebpageRequestsResponses: (id: string) =>

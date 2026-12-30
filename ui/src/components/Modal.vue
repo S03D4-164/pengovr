@@ -90,7 +90,7 @@
 import { ref, onMounted } from 'vue';
 import { userAgentApi } from '../api';
 import ScrapingOptionsForm from './ScrapingOptionsForm.vue';
-import { SCRAPING_OPTIONS } from '../config/scrapingOptions';
+import { SCRAPING_OPTIONS, getDefaultScrapingOptions } from '../config/scrapingOptions';
 
 const emit = defineEmits(['submit']);
 
@@ -103,17 +103,9 @@ interface UserAgent {
 const showUrlModal = ref(false);
 const urlsText = ref('https://');
 
-// SCRAPING_OPTIONS から初期値オブジェクトを動的に組み立てる
-const initialOptions = SCRAPING_OPTIONS.reduce(
-  (acc, option) => {
-    acc[option.key] = option.default;
-    return acc;
-  },
-  {} as Record<string, any>,
-);
-
-// 組み立てたオブジェクトを ref に渡す
-const scrapingOptions = ref(initialOptions);
+// getDefaultScrapingOptions() ヘルパーでデフォルト値を取得
+// 新しいオプションを追加する場合は scrapingOptions.ts のみ編集すればOK
+const scrapingOptions = ref(getDefaultScrapingOptions());
 
 const track = ref('0');
 const loading = ref(false);
@@ -206,17 +198,11 @@ const submitUrls = () => {
 
 const resetForm = () => {
   urlsText.value = 'https://';
-  scrapingOptions.value = {
-    userAgent: userAgents.value.length > 0 ? userAgents.value[0].userAgent : '',
-    language: 'ja',
-    referrer: '',
-    proxy: '',
-    timeout: 60,
-    delay: 10,
-    disableScript: false,
-    actions: '',
-    extraHeaders: '',
-  };
+  // getDefaultScrapingOptions() ヘルパーでリセット
+  // userAgent は最初のUA（存在する場合）に設定
+  scrapingOptions.value = getDefaultScrapingOptions(
+    userAgents.value.length > 0 ? userAgents.value[0].userAgent : ''
+  );
   //track.value = '0';
   message.value = '';
   error.value = false;
