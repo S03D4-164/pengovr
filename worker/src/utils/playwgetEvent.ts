@@ -63,6 +63,26 @@ async function pptrEventSet(
     // 書き換えたヘッダーでリクエストを続行
     await route.continue({ headers });
   });
+
+  // Block media files if saveMedia is not enabled
+  if (!webpage.option?.saveMedia) {
+    const mediaResourceTypes = ['audio', 'video'];
+    const mediaExtensions = /\.(mp3|mp4|webm|ogg|wav|flac|aac|mov|mkv|avi|m3u8|ts)$/i;
+    
+    await page.route('**/*', async (route) => {
+      const request = route.request();
+      const resourceType = request.resourceType();
+      const url = request.url();
+
+      if (mediaResourceTypes.includes(resourceType) || mediaExtensions.test(url)) {
+        logger.debug(`[${pageId}] Blocking media file: ${url}`);
+        await route.abort('blockedbyclient');
+      } else {
+        await route.continue();
+      }
+    });
+  }
+
   // download pdf
   if (webpage.option.pdf) {
     await page.route('**/*', async (route: any, request: any) => {
@@ -106,16 +126,11 @@ async function pptrEventSet(
     try {
       const buffer: any = await readableToBuffer(read);
       logger.debug(`Downloaded ${buffer.length} bytes of data.`);
-      const suggestedFilename = download.suggestedFilename?.() || '';
-      const downloadMimeType = suggestedFilename.match(/\.(html?|css|js|json|xml|txt|svg)$/i) ? 'text/plain' : undefined;
-      const downloadText = downloadMimeType ? buffer.toString('utf-8') : undefined;
       const payloadId: any = await savePayload(
         buffer,
         payloadsCollector,
         undefined,
         pageId,
-        downloadMimeType,
-        downloadText,
       );
       if (payloadId) {
         logger.debug(`Payload saved with ID: ${payloadId}`);

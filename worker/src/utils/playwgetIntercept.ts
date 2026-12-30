@@ -37,24 +37,21 @@ async function saveResponse(
     //logger.error(`[${pageId}] ${err} ${interceptedResponse.url()}`);
   }
 
-  if (responseBuffer) {
-    const mimeType = interceptedResponse.headers?.()?.['content-type'] || undefined;
-    payloadId = await savePayload(
-      responseBuffer,
-      payloadsCollector,
-      undefined,
-      pageId,
-      mimeType,
-      text,
-    );
-  }
-
   try {
     if (!text && responseStatus >= 200) {
       text = await interceptedResponse.text();
     }
   } catch (err: any) {
     //logger.error(`[${pageId}] ${err} ${interceptedResponse.url()}`);
+  }
+
+  if (responseBuffer) {
+    payloadId = await savePayload(
+      responseBuffer,
+      payloadsCollector,
+      undefined,
+      pageId,
+    );
   }
 
   let securityDetails: any = {};

@@ -82,8 +82,6 @@ async function playwgetAction(
         payloadsCollector,
         yaraResult,
         pageId,
-        'text/html',
-        content,
       );
       if (payloadId) {
         webpage.payloads.push(payloadId);
@@ -154,8 +152,6 @@ async function playwgetAction(
         payloadsCollector,
         undefined,
         pageId,
-        'text/plain',
-        clipboardText,
       );
       if (payloadId) {
         webpage.payloads.push(payloadId);

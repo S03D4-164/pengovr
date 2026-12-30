@@ -10,11 +10,12 @@
     "pm2": "DEBUG='custom:*' pm2 --no-daemon start ecosystem.config.cjs"
   },
   "dependencies": {
-    "@virustotal/yara-x": "^1.15.0",
     "@aws-sdk/client-s3": "^3.1053.0",
+    "@virustotal/yara-x": "^1.15.0",
     "@zip.js/zip.js": "^2.8.26",
     "bullmq": "^5.58.4",
     "find-process": "^1.4.7",
+    "istextorbinary": "^9.5.0",
     "jimp": "^1.6.1",
     "playwright-core": "^1.56.1",
     "pm2": "^6.0.6",
